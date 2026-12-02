@@ -150,7 +150,7 @@ Deletes the specified user record. Requires permission to delete that user's dat
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [UserScoresResponse](../../src/shared/http-api.ts).
 
-Returns `Score[]`, containing the requested page of the player's scores for the game.
+Returns `Score[]`, containing the requested page of the player's scores for the game, newest first.
 
 Query parameters:
 
@@ -186,7 +186,7 @@ Query parameters:
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [UserScoresResponse](../../src/shared/http-api.ts).
 
-Returns `Score[]`, containing the requested page of the player's scores for the game and score type.
+Returns `Score[]`, containing the requested page of the player's scores for the game and score type, newest first.
 
 Query parameters:
 

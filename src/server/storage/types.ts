@@ -1,6 +1,8 @@
 import type { Game, GameId } from '../../shared/games.ts';
 import type { PaginationQuery } from '../../shared/pagination.ts';
-import type { LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreId, User } from '../../shared/scores.ts';
+import type {
+  LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreId, ScoreType, User,
+} from '../../shared/scores.ts';
 
 export type {
   LeaderboardEntry,
@@ -11,6 +13,13 @@ export type {
   ScoreId,
   User,
 } from '../../shared/scores.ts';
+
+/** A player's attempts at a game, optionally of one score type, and the page to return */
+export interface UserScoresQuery extends PaginationQuery {
+  userId: User['id'];
+  gameId: GameId;
+  type?: ScoreType;
+}
 
 /**
  * Compare scores in leaderboard order
@@ -71,6 +80,14 @@ export interface ScoreStorage {
    * @returns The stored score, or null for an unknown ID
    */
   getScore(sid: ScoreId): Promise<Score | null>;
+
+  /**
+   * List a player's attempts at a game, newest first
+   *
+   * @param query - Player, game, optional score type, and bounds for the page of attempts
+   * @returns Attempts in that range, or an empty array past the last attempt
+   */
+  getUserScores(query: UserScoresQuery): Promise<Score[]>;
 
   /**
    * Read standings for one game instance
