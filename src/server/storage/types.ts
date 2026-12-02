@@ -1,3 +1,5 @@
+import type { Game, GameId } from '../../shared/games.ts';
+import type { PaginationQuery } from '../../shared/pagination.ts';
 import type { LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreId, User } from '../../shared/scores.ts';
 
 export type {
@@ -23,6 +25,14 @@ export type ScoreComparator = (a: Score, b: Score) => number;
 /** Server operations for recording attempts and reading standings */
 export interface ScoreStorage {
   /**
+   * Look up the iframe entry point for a registered game
+   *
+   * @param id - Game ID
+   * @returns The game record, or null if the game is unavailable
+   */
+  getGame(id: GameId): Promise<Game | null>;
+
+  /**
    * Create a user
    *
    * @param user - Profile fields for the new user
@@ -37,6 +47,14 @@ export interface ScoreStorage {
    * @returns The stored user, or null if the ID is unknown
    */
   getUser(id: User['id']): Promise<User | null>;
+
+  /**
+   * List users in ascending ID order
+   *
+   * @param page - Zero-based start (inclusive) and end (exclusive)
+   * @returns Users in that range, or an empty array past the last user
+   */
+  listUsers(page: PaginationQuery): Promise<User[]>;
 
   /**
    * Save an attempt alongside any earlier attempts
