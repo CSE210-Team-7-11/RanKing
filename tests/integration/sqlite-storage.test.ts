@@ -57,6 +57,18 @@ async function seedBoard() {
   return { first: entry(bBest, b), second: entry(aBest, a), third: entry(cBest, c) };
 }
 
+test('registered games retain their own launch URIs when storage reopens', async () => {
+  const game = { id: 'points', uri: '/games/points/play.html' };
+  storage.seedGame(game);
+  storage.close();
+  storage = new SqliteScoreStorage(path, comparators);
+  storage.seedGame({ ...game, uri: '/other-default.html' });
+
+  assert.deepEqual(await storage.getGame(game.id), game);
+  assert.equal(await storage.getGame('sudoku'), null);
+  assert.throws(() => storage.seedGame({ id: 'unknown', uri: '/unknown.html' }), /comparator/);
+});
+
 test('createUser assigns incrementing IDs that getUser resolves', async () => {
   const alice = await createUser('alice', '#ff0000');
   const bob = await createUser('bob');

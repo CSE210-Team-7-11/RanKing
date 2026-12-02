@@ -1,18 +1,36 @@
 /* eslint-disable @typescript-eslint/require-await --
    node:sqlite is synchronous; async keeps the ScoreStorage contract and turns SQLite errors into rejections */
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
+import type { Game, GameId } from '../../shared/games.ts';
 import type { PaginationQuery } from '../../shared/pagination.ts';
 import type {
   LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreComparator, ScoreId, ScoreStorage, User,
 } from './types.ts';
 
-type BoardRow = Score & Omit<User, 'id'>;
+/** Columns selected by the user queries */
+type UserRow = Pick<User, 'id' | 'username' | 'profilePicture'>;
 
-function toEntry({ username, profilePicture, ...score }: BoardRow): LeaderboardEntry {
+/** Attempt and profile columns selected for leaderboard ranking */
+type ScoreWithProfileRow =
+  Pick<Score, 'sid' | 'userId' | 'type' | 'value' | 'submittedAt' | 'gameId' | 'gameInfo'>
+  & Pick<UserRow, 'username' | 'profilePicture'>;
+
+/**
+ * Build a leaderboard entry with the player's profile
+ *
+ * @param row - Score joined with its player's profile fields
+ * @returns The score with its user record
+ */
+function toEntry({ username, profilePicture, ...score }: ScoreWithProfileRow): LeaderboardEntry {
   return { ...score, user: { id: score.userId, username, profilePicture } };
 }
 
 const schema = `
+  CREATE TABLE IF NOT EXISTS games (
+    id TEXT PRIMARY KEY,
+    uri TEXT NOT NULL
+  ) STRICT;
+
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL,
@@ -32,24 +50,30 @@ const schema = `
   CREATE INDEX IF NOT EXISTS scores_by_board ON scores (game_id, game_info, type);
 `;
 
-/**
- * Score storage backed by a SQLite file
- * Creates its tables on first open; comparators rank scores per game ID
- */
+/** SQLite storage for users, score submissions, and leaderboard queries */
 export class SqliteScoreStorage implements ScoreStorage {
   readonly #database: DatabaseSync;
   readonly #comparators: ReadonlyMap<string, ScoreComparator>;
+  readonly #selectGame: StatementSync;
   readonly #insertUser: StatementSync;
   readonly #selectUser: StatementSync;
   readonly #selectUsers: StatementSync;
   readonly #insertScore: StatementSync;
-  readonly #selectBoard: StatementSync;
+  readonly #selectAttemptsForLeaderboard: StatementSync;
 
+  /**
+   * Open the database and create any missing score storage tables
+   *
+   * @param path - SQLite database path
+   * @param comparators - Score ordering functions keyed by game ID
+   * @throws If the database cannot be opened or initialized
+   */
   constructor(path: string, comparators: ReadonlyMap<string, ScoreComparator>) {
     this.#comparators = comparators;
     this.#database = new DatabaseSync(path);
     this.#database.exec('PRAGMA foreign_keys = ON');
     this.#database.exec(schema);
+    this.#selectGame = this.#database.prepare('SELECT id, uri FROM games WHERE id = ?');
     this.#insertUser = this.#database.prepare(
       'INSERT INTO users (username, profile_picture) VALUES (?, ?) RETURNING id',
     );
@@ -63,7 +87,7 @@ export class SqliteScoreStorage implements ScoreStorage {
       INSERT INTO scores (user_id, type, value, submitted_at, game_id, game_info)
       VALUES (?, ?, ?, ?, ?, ?) RETURNING id
     `);
-    this.#selectBoard = this.#database.prepare(`
+    this.#selectAttemptsForLeaderboard = this.#database.prepare(`
       SELECT s.id AS sid, s.user_id AS userId, s.type, s.value, s.submitted_at AS submittedAt,
         s.game_id AS gameId, s.game_info AS gameInfo, u.username, u.profile_picture AS profilePicture
       FROM scores s JOIN users u ON u.id = s.user_id
@@ -71,38 +95,72 @@ export class SqliteScoreStorage implements ScoreStorage {
     `);
   }
 
+  /**
+   * Store a built-in game's default URI on first registration
+   *
+   * @param game - Game ID and default iframe entry point
+   * @throws If no ranking function is registered for the game
+   */
+  seedGame(game: Game): void {
+    if (!this.#comparators.has(game.id)) throw new Error(`No score comparator registered for game "${game.id}"`);
+    this.#database.prepare('INSERT INTO games (id, uri) VALUES (?, ?) ON CONFLICT(id) DO NOTHING')
+      .run(game.id, game.uri);
+  }
+
+  /** {@inheritDoc ScoreStorage.getGame} */
+  async getGame(id: GameId): Promise<Game | null> {
+    if (!this.#comparators.has(id)) return null;
+    const row = this.#selectGame.get(id) as Pick<Game, 'id' | 'uri'> | undefined;
+    return row ? { ...row } : null;
+  }
+
+  /** {@inheritDoc ScoreStorage.createUser} */
   async createUser({ username, profilePicture }: Omit<User, 'id'>): Promise<User['id']> {
     const row = this.#insertUser.get(username, profilePicture) as { id: number };
     return row.id;
   }
 
+  /** {@inheritDoc ScoreStorage.getUser} */
   async getUser(id: User['id']): Promise<User | null> {
-    const row = this.#selectUser.get(id) as User | undefined;
+    const row = this.#selectUser.get(id) as UserRow | undefined;
     return row ? { ...row } : null;
   }
 
+  /** {@inheritDoc ScoreStorage.listUsers} */
   async listUsers({ start, end }: PaginationQuery): Promise<User[]> {
-    const rows = this.#selectUsers.all(Math.max(end - start, 0), start) as unknown as User[];
+    const rows = this.#selectUsers.all(Math.max(end - start, 0), start) as UserRow[];
     return rows.map(row => ({ ...row }));
   }
 
+  /**
+   * {@inheritDoc ScoreStorage.saveScore}
+   *
+   * @throws If the attempt belongs to an unknown user
+   */
   async saveScore({ userId, type, value, submittedAt, gameId, gameInfo }: NewScore): Promise<ScoreId> {
     const row = this.#insertScore.get(userId, type, value, submittedAt, gameId, gameInfo) as { id: number };
     return row.id;
   }
 
+  /**
+   * {@inheritDoc ScoreStorage.getLeaderboard}
+   *
+   * @throws If the game has no registered score comparator
+   */
   async getLeaderboard({ gameId, gameInfo, type, start, end }: LeaderboardQuery): Promise<LeaderboardEntry[]> {
     const compare = this.#comparators.get(gameId);
     if (!compare) throw new Error(`No score comparator registered for game "${gameId}"`);
 
-    const bestByUser = new Map<User['id'], BoardRow>();
-    for (const row of this.#selectBoard.all(gameId, gameInfo, type) as unknown as BoardRow[]) {
+    const bestByUser = new Map<User['id'], ScoreWithProfileRow>();
+    const attempts = this.#selectAttemptsForLeaderboard.all(gameId, gameInfo, type) as ScoreWithProfileRow[];
+    for (const row of attempts) {
       const best = bestByUser.get(row.userId);
       if (!best || compare(row, best) < 0) bestByUser.set(row.userId, row);
     }
     return [...bestByUser.values()].sort(compare).slice(start, end).map(toEntry);
   }
 
+  /** Close the database connection */
   close(): void {
     this.#database.close();
   }
