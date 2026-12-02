@@ -3,11 +3,10 @@ import { globSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-const { c8 } = JSON.parse(readFileSync('package.json', 'utf8')) as {
-  c8: { include: string[] };
-};
+const configPath = '.c8rc.json';
+const { include } = JSON.parse(readFileSync(configPath, 'utf8')) as { include: string[] };
 const excludes = ['--exclude=**/*.d.ts'];
-for (const file of globSync(c8.include, { exclude: ['**/*.d.ts'] })) {
+for (const file of globSync(include, { exclude: ['**/*.d.ts'] })) {
   const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
     fileName: file,
     compilerOptions: {
@@ -26,6 +25,7 @@ for (const file of globSync(c8.include, { exclude: ['**/*.d.ts'] })) {
 
 const result = spawnSync(process.execPath, [
   fileURLToPath(import.meta.resolve('c8/bin/c8.js')),
+  '--config', configPath,
   ...excludes,
   process.execPath, '--test', 'tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts',
 ], { stdio: 'inherit' });

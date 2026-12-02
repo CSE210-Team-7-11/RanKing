@@ -52,22 +52,5 @@
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.2",
     "vite": "8.3.8"
-  },
-  "c8": {
-    "all": true,
-    "include": [
-      "src/server/**/*.ts"
-    ],
-    "extension": [
-      ".ts"
-    ],
-    "reporter": [
-      "text",
-      "html",
-      "lcov",
-      "json-summary"
-    ],
-    "reports-dir": "coverage",
-    "check-coverage": false
   }
 }

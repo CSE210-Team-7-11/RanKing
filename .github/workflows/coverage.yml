@@ -29,6 +29,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:coverage
+      - name: Verify LCOV report
+        run: test -s coverage/lcov.info
       - name: Save coverage reports
         if: ${{ !cancelled() && hashFiles('coverage/lcov.info') != '' }}
         uses: actions/upload-artifact@v7
