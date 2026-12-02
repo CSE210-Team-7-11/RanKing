@@ -6,7 +6,11 @@ import { testAudience, testMethod, type NetworkConfig } from './network.ts';
 
 /**
  * Verify a local account's service token for the test request
- * Returns the verified payload or throws if verification fails
+ *
+ * @param token Service token for the test audience and method
+ * @param config Local directory URL and test accounts used to resolve the issuer
+ * @returns The verified token payload
+ * @throws If token verification fails or the issuer's signing key cannot be resolved
  */
 export async function verifyTestToken(token: string, config: NetworkConfig) {
   return verifyJwt(token, testAudience, testMethod, async issuer => {
@@ -26,8 +30,11 @@ export async function verifyTestToken(token: string, config: NetworkConfig) {
 
 /**
  * Start the OAuth test page and token verifier on the given loopback port
- * Returns the Vite server; call close() when finished
- * Throws if the port is unavailable
+ *
+ * @param config Local directory URL and test accounts used by the test page and verifier
+ * @param port Loopback port to listen on
+ * @returns The Vite server, ready to accept requests. Call close() when finished
+ * @throws If the server cannot start, including when the port is unavailable
  */
 export async function startCheckServer(config: NetworkConfig, port: number) {
   const server = await createServer({

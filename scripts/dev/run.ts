@@ -22,7 +22,12 @@ const interrupt = () => { interrupted = true; finish(); };
 process.on('SIGINT', interrupt);
 process.on('SIGTERM', interrupt);
 
-/** Stop the services started here and remove their local config file */
+/**
+ * Stop the services started here and remove their local config file
+ *
+ * @returns A promise that resolves when cleanup finishes. Repeated calls return the same promise
+ * @throws If a service cannot stop or the local config file cannot be removed
+ */
 function stop(): Promise<void> {
   return stopping ??= (async () => {
     try { await app?.close(); } finally {

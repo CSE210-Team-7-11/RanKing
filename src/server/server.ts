@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { adaptEndpoint, type EndpointHandler } from './api.ts';
 
+/** Bind settings for the app server. Port 0 is choose an available port */
 export interface ServerOptions {
   host: string;
   port: number;
@@ -16,8 +17,10 @@ const handleRequest: EndpointHandler = (request, url) => {
 
 /**
  * Start the app server
- * Use port 0 to choose a free port in tests
- * Returns the server URL and close() to stop it
+ *
+ * @param options - Bind settings for the server
+ * @returns The listening URL and a close() function that stops the server
+ * @throws If the server cannot listen on a TCP address
  */
 export async function startServer(options: ServerOptions, endpoint: EndpointHandler = handleRequest) {
   const listener = adaptEndpoint(endpoint);
@@ -33,6 +36,12 @@ export async function startServer(options: ServerOptions, endpoint: EndpointHand
   let closing: Promise<void> | undefined;
   return {
     url: `http://${host}:${address.port}`,
+    /**
+     * Stop listening and allow existing requests to finish for up to three seconds
+     *
+     * @returns The same shutdown promise on repeated calls
+     * @throws If the HTTP server reports a shutdown error
+     */
     close(): Promise<void> {
       return closing ??= new Promise<void>((resolve, reject) => {
         const timeout = setTimeout(() => server.closeAllConnections(), 3_000);
