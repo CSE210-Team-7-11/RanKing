@@ -5,8 +5,11 @@ import type { NewScore, ScoreStorage } from './storage/types.ts';
 
 const scorePath = /^\/api\/v1\/scores\/([^/]+)\/([^/]+)$/;
 const gamePath = /^\/api\/v1\/games\/([^/]+)$/;
+const userScoresPath = /^\/api\/v1\/users\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/;
 /** Storage operations used by the HTTP routes */
-type ApiStorage = Pick<ScoreStorage, 'getGame' | 'getUser' | 'listUsers' | 'getScore' | 'saveScore' | 'getLeaderboard'>;
+type ApiStorage = Pick<
+  ScoreStorage, 'getGame' | 'getUser' | 'listUsers' | 'getScore' | 'getUserScores' | 'saveScore' | 'getLeaderboard'
+>;
 
 /**
  * Decode an identifier from one URL path segment
@@ -88,6 +91,21 @@ export function createApiHandler(storage: ApiStorage): EndpointHandler {
       const score = await storage.getScore(sid);
       if (score === null) return { status: 404, value: { error: 'Score not found' } };
       return { status: 200, value: score };
+    }
+
+    const [, userSegment, historyGameSegment, historyTypeSegment] = userScoresPath.exec(url.pathname) ?? [];
+    if (request.method === 'GET' && userSegment && historyGameSegment) {
+      const userId = parseNonNegativeInteger(userSegment);
+      if (userId === null) return { status: 400, value: { error: 'Expected an integer user ID' } };
+      const gameId = decodePathSegment(historyGameSegment);
+      const type = historyTypeSegment === undefined ? undefined : decodePathSegment(historyTypeSegment);
+      if (gameId === null || type === null || await storage.getGame(gameId) === null) {
+        return { status: 400, value: { error: 'Invalid game or score type' } };
+      }
+      if (await storage.getUser(userId) === null) return { status: 404, value: { error: 'User not found' } };
+      const page = parsePagination(url.searchParams);
+      if (page === null) return invalidPage;
+      return { status: 200, value: await storage.getUserScores({ userId, gameId, type, ...page }) };
     }
 
     const [, gameSegment] = gamePath.exec(url.pathname) ?? [];

@@ -4,7 +4,7 @@ import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { Game, GameId } from '../../shared/games.ts';
 import type { PaginationQuery } from '../../shared/pagination.ts';
 import type {
-  LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreComparator, ScoreId, ScoreStorage, User,
+  LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreComparator, ScoreId, ScoreStorage, User, UserScoresQuery,
 } from './types.ts';
 
 /** Columns selected by the user queries */
@@ -64,6 +64,7 @@ export class SqliteScoreStorage implements ScoreStorage {
   readonly #selectUsers: StatementSync;
   readonly #insertScore: StatementSync;
   readonly #selectScore: StatementSync;
+  readonly #selectUserScores: StatementSync;
   readonly #selectAttemptsForLeaderboard: StatementSync;
 
   /**
@@ -93,6 +94,11 @@ export class SqliteScoreStorage implements ScoreStorage {
       VALUES (?, ?, ?, ?, ?, ?) RETURNING id
     `);
     this.#selectScore = this.#database.prepare(`SELECT ${scoreColumns} FROM scores s WHERE s.id = ?`);
+    this.#selectUserScores = this.#database.prepare(`
+      SELECT ${scoreColumns} FROM scores s
+      WHERE s.user_id = ? AND s.game_id = ? AND s.type = coalesce(?, s.type)
+      ORDER BY s.id DESC LIMIT ? OFFSET ?
+    `);
     this.#selectAttemptsForLeaderboard = this.#database.prepare(`
       SELECT ${scoreColumns}, u.username, u.profile_picture AS profilePicture
       FROM scores s JOIN users u ON u.id = s.user_id
@@ -163,6 +169,12 @@ export class SqliteScoreStorage implements ScoreStorage {
   async getScore(sid: ScoreId): Promise<Score | null> {
     const row = this.#selectScore.get(sid) as ScoreRow | undefined;
     return row ? { ...row } : null;
+  }
+
+  /** {@inheritDoc ScoreStorage.getUserScores} */
+  async getUserScores({ userId, gameId, type, start, end }: UserScoresQuery): Promise<Score[]> {
+    const rows = this.#selectUserScores.all(userId, gameId, type ?? null, Math.max(end - start, 0), start) as ScoreRow[];
+    return rows.map(row => ({ ...row }));
   }
 
   /**
