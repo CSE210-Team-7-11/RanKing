@@ -10,6 +10,7 @@
     "dev": "vite",
     "dev:server": "npm run db:setup && node --watch --env-file-if-exists=.env src/server/index.ts",
     "db:setup": "node --env-file-if-exists=.env scripts/dev/prepare-database.ts",
+    "db:seed": "npm run db:setup && node --env-file-if-exists=.env scripts/dev/seed-database.ts",
     "db:reset": "node --env-file-if-exists=.env scripts/dev/prepare-database.ts --reset",
     "dev:services": "node scripts/dev/run.ts",
     "dev:local": "npm run db:setup && node --env-file-if-exists=.env scripts/dev/run.ts --app",

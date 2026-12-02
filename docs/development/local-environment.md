@@ -24,6 +24,8 @@ Leave each terminal running while you work and press Ctrl+C to stop its service.
 
 ## Local database
 
+Run `npm run db:seed` to populate the local database with games and players for testing. Rerunning it adds missing records and preserves existing data.
+
 The app database is stored in `.local/ranking.sqlite` and keeps its data across restarts. To clear it, stop the server, run `npm run db:reset`, then start the server again. You can create the database separately with `npm run db:setup`.
 
 ## Server configuration

@@ -65,6 +65,14 @@ export interface ScoreStorage {
   saveScore(score: NewScore): Promise<ScoreId>;
 
   /**
+   * Look up a submitted attempt
+   *
+   * @param sid - Server-assigned score ID
+   * @returns The stored score, or null for an unknown ID
+   */
+  getScore(sid: ScoreId): Promise<Score | null>;
+
+  /**
    * Read standings for one game instance
    *
    * @param query - Board selection and bounds for the page of ranked results

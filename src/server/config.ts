@@ -1,8 +1,8 @@
 /**
- * Read the app server's bind settings
+ * Read the app server's bind settings and database path
  *
- * @param env - Environment containing HOST and PORT. Defaults to the current process environment
- * @returns The bind address and port, defaulting to 127.0.0.1 and 3000
+ * @param env - Environment containing HOST, PORT, and DATABASE_PATH. Defaults to the current process environment
+ * @returns Server settings with defaults of 127.0.0.1:3000 and .local/ranking.sqlite
  * @throws If PORT does not resolve to an integer from 1 to 65535
  */
 export function readConfig(env: NodeJS.ProcessEnv = process.env) {
@@ -13,5 +13,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   return {
     host: env.HOST || '127.0.0.1',
     port,
+    databasePath: env.DATABASE_PATH || '.local/ranking.sqlite',
   };
 }

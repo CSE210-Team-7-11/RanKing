@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, test } from 'node:test';
+import { promisify } from 'node:util';
 import { SqliteScoreStorage } from '../../src/server/storage/sqlite.ts';
 import type { LeaderboardEntry, NewScore, Score, ScoreComparator, User } from '../../src/server/storage/types.ts';
 
@@ -80,6 +83,30 @@ test('createUser assigns incrementing IDs that getUser resolves', async () => {
 
 test('getUser returns null for an unknown ID', async () => {
   assert.equal(await storage.getUser(1), null);
+});
+
+test('seeding adds demo data and preserves it across repeat runs', async t => {
+  const player = await createUser('Existing player', '#ff0000');
+  const score = await save(attempt(player, 120));
+  const seed = () => promisify(execFile)(process.execPath, ['scripts/dev/seed-database.ts'], {
+    env: { ...process.env, DATABASE_PATH: path },
+  });
+  const database = new DatabaseSync(path, { readOnly: true });
+  t.after(() => database.close());
+  const games = database.prepare('SELECT id, uri FROM games ORDER BY id');
+  const allUsers = { start: 0, end: Number.MAX_SAFE_INTEGER };
+
+  await seed();
+  const seededGames = games.all();
+  const users = await storage.listUsers(allUsers);
+  assert.ok(seededGames.length > 0);
+  assert.ok(users.some(user => user.id !== player.id));
+  assert.deepEqual(await storage.getUser(player.id), player);
+
+  await seed();
+  assert.deepEqual(games.all(), seededGames);
+  assert.deepEqual(await storage.listUsers(allUsers), users);
+  assert.deepEqual(await storage.getScore(score.sid), score);
 });
 
 test('listUsers returns the requested page in ID order', async () => {
