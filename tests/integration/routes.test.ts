@@ -12,6 +12,13 @@ const submission = { userId: alice.id, value: 120, gameInfo: '2026-11-24' };
 
 type RouteStorage = Parameters<typeof createApiHandler>[0];
 
+/**
+ * Start the API with storage overrides for a route test
+ *
+ * @param t - Test context that closes the server after the test
+ * @param overrides - Storage methods to replace for this request scenario
+ * @returns The base URL of the listening server
+ */
 async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {}) {
   const storage: RouteStorage = {
     getGame: async id => id === 'sudoku' ? { id, uri: '/sudoku.html' } : null,
@@ -27,6 +34,14 @@ async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {
   return app.url;
 }
 
+/**
+ * Post a JSON score submission to the test server
+ *
+ * @param url - Test server base URL
+ * @param body - Request payload, including invalid submissions under test
+ * @param path - Score route to exercise. Defaults to the Sudoku solve-time route
+ * @returns The HTTP response
+ */
 function submit(url: string, body: unknown, path = scorePath) {
   return fetch(url + path, {
     method: 'POST',

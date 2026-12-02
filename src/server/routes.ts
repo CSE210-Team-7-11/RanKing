@@ -5,8 +5,15 @@ import type { NewScore, ScoreStorage } from './storage/types.ts';
 
 const scorePath = /^\/api\/v1\/scores\/([^/]+)\/([^/]+)$/;
 const gamePath = /^\/api\/v1\/games\/([^/]+)$/;
+/** Storage operations used by the HTTP routes */
 type ApiStorage = Pick<ScoreStorage, 'getGame' | 'getUser' | 'listUsers' | 'getScore' | 'saveScore' | 'getLeaderboard'>;
 
+/**
+ * Decode an identifier from one URL path segment
+ *
+ * @param segment - Encoded game ID or score type
+ * @returns The decoded identifier, or null for malformed encoding
+ */
 function decodePathSegment(segment: string): string | null {
   try {
     return decodeURIComponent(segment);
@@ -15,6 +22,12 @@ function decodePathSegment(segment: string): string | null {
   }
 }
 
+/**
+ * Read the submission fields supplied by the player
+ *
+ * @param body - Parsed JSON request body
+ * @returns The user ID, score value, and game information, or null for invalid fields
+ */
 function parseScoreBody(body: unknown): SubmitScoreBody | null {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) return null;
   const { userId, value, gameInfo } = body as Record<string, unknown>;
@@ -28,6 +41,12 @@ function parseScoreBody(body: unknown): SubmitScoreBody | null {
   return { userId, value, gameInfo };
 }
 
+/**
+ * Read an unsigned decimal integer from a query parameter
+ *
+ * @param value - Query text, or null for a missing parameter
+ * @returns A safe integer, or null for an out-of-range value or anything other than digits
+ */
 function parseNonNegativeInteger(value: string | null): number | null {
   if (value === null || !/^\d+$/.test(value)) return null;
   const index = Number(value);
@@ -36,6 +55,12 @@ function parseNonNegativeInteger(value: string | null): number | null {
 
 const parsePageIndex = parseNonNegativeInteger;
 
+/**
+ * Read the requested page bounds
+ *
+ * @param params - Query parameters containing start (inclusive) and end (exclusive)
+ * @returns The page bounds, or null for missing, invalid, or reversed bounds
+ */
 function parsePagination(params: URLSearchParams): PaginationQuery | null {
   const start = parsePageIndex(params.get('start'));
   const end = parsePageIndex(params.get('end'));
@@ -44,6 +69,12 @@ function parsePagination(params: URLSearchParams): PaginationQuery | null {
 
 const invalidPage = { status: 400, value: { error: 'Expected whole numbers with 0 <= start <= end' } };
 
+/**
+ * Serve score submissions, standings, and record lookups under /api/v1
+ *
+ * @param storage - Source of user, game, and score records
+ * @returns An endpoint handler that responds with 404 for unmatched routes
+ */
 export function createApiHandler(storage: ApiStorage): EndpointHandler {
   return async (request, url) => {
     if (request.method === 'GET' && url.pathname === '/api/v1/users') {

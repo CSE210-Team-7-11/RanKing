@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { adaptEndpoint, type EndpointHandler } from './api.ts';
 
-/** Bind settings for the app server. Port 0 is choose an available port */
+/** Bind settings for the app server. Port 0 requests an available port */
 export interface ServerOptions {
   host: string;
   port: number;
@@ -12,6 +12,8 @@ export interface ServerOptions {
  * Start the app server
  *
  * @param options - Bind settings for the server
+ * @param endpoint - Handler for requests other than GET /api/health. Those requests
+ * receive a 404 when the handler is omitted
  * @returns The listening URL and a close() function that stops the server
  * @throws If the server cannot listen on a TCP address
  */

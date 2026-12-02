@@ -10,6 +10,7 @@ import type {
 /** Columns selected by the user queries */
 type UserRow = Pick<User, 'id' | 'username' | 'profilePicture'>;
 
+/** Stored attempt fields shared by score lookup and leaderboard queries */
 type ScoreRow = Pick<Score, 'sid' | 'userId' | 'type' | 'value' | 'submittedAt' | 'gameId' | 'gameInfo'>;
 
 /** Attempt and profile columns selected for leaderboard ranking */
