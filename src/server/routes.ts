@@ -1,17 +1,11 @@
-import type { Game } from '../shared/games.ts';
-import type { SubmitScoreBody, UserListResponse } from '../shared/http-api.ts';
+import type { SubmitScoreBody } from '../shared/http-api.ts';
 import type { PaginationQuery } from '../shared/pagination.ts';
 import { readJsonBody, type EndpointHandler } from './api.ts';
-import { comparators } from './games.ts';
 import type { NewScore, ScoreStorage } from './storage/types.ts';
 
 const scorePath = /^\/api\/v1\/scores\/([^/]+)\/([^/]+)$/;
 const gamePath = /^\/api\/v1\/games\/([^/]+)$/;
-const sudoku: Game = { id: 'sudoku', uri: '/sudoku.html' };
-
-type ApiStorage = Pick<ScoreStorage, 'getUser' | 'saveScore' | 'getLeaderboard'> & {
-  listUsers(page: PaginationQuery): Promise<UserListResponse>;
-};
+type ApiStorage = Pick<ScoreStorage, 'getGame' | 'getUser' | 'listUsers' | 'getScore' | 'saveScore' | 'getLeaderboard'>;
 
 function decodePathSegment(segment: string): string | null {
   try {
@@ -34,11 +28,13 @@ function parseScoreBody(body: unknown): SubmitScoreBody | null {
   return { userId, value, gameInfo };
 }
 
-function parsePageIndex(value: string | null): number | null {
+function parseNonNegativeInteger(value: string | null): number | null {
   if (value === null || !/^\d+$/.test(value)) return null;
   const index = Number(value);
   return Number.isSafeInteger(index) ? index : null;
 }
+
+const parsePageIndex = parseNonNegativeInteger;
 
 function parsePagination(params: URLSearchParams): PaginationQuery | null {
   const start = parsePageIndex(params.get('start'));
@@ -55,19 +51,28 @@ export function createApiHandler(storage: ApiStorage): EndpointHandler {
       return page === null ? invalidPage : { status: 200, value: await storage.listUsers(page) };
     }
 
+    if (request.method === 'GET' && url.pathname === '/api/v1/scores') {
+      const sid = parseNonNegativeInteger(url.searchParams.get('sid'));
+      if (sid === null || sid === 0) return { status: 400, value: { error: 'Expected a positive integer sid' } };
+      const score = await storage.getScore(sid);
+      if (score === null) return { status: 404, value: { error: 'Score not found' } };
+      return { status: 200, value: score };
+    }
+
     const [, gameSegment] = gamePath.exec(url.pathname) ?? [];
     if (request.method === 'GET' && gameSegment) {
       const gameId = decodePathSegment(gameSegment);
       if (gameId === null) return { status: 400, value: { error: 'Invalid game ID' } };
-      if (gameId === sudoku.id) return { status: 200, value: sudoku };
-      return { status: 404, value: { error: 'Game not found' } };
+      const game = await storage.getGame(gameId);
+      if (game === null) return { status: 404, value: { error: 'Game not found' } };
+      return { status: 200, value: game };
     }
 
     const [, scoreGameSegment, typeSegment] = scorePath.exec(url.pathname) ?? [];
     if (scoreGameSegment && typeSegment && (request.method === 'GET' || request.method === 'POST')) {
       const gameId = decodePathSegment(scoreGameSegment);
       const type = decodePathSegment(typeSegment);
-      if (gameId === null || !comparators.has(gameId) || type === null) {
+      if (gameId === null || type === null || await storage.getGame(gameId) === null) {
         return { status: 400, value: { error: 'Invalid game or score type' } };
       }
 

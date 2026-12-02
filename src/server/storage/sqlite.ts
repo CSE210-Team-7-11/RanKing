@@ -10,10 +10,13 @@ import type {
 /** Columns selected by the user queries */
 type UserRow = Pick<User, 'id' | 'username' | 'profilePicture'>;
 
+type ScoreRow = Pick<Score, 'sid' | 'userId' | 'type' | 'value' | 'submittedAt' | 'gameId' | 'gameInfo'>;
+
 /** Attempt and profile columns selected for leaderboard ranking */
-type ScoreWithProfileRow =
-  Pick<Score, 'sid' | 'userId' | 'type' | 'value' | 'submittedAt' | 'gameId' | 'gameInfo'>
-  & Pick<UserRow, 'username' | 'profilePicture'>;
+type ScoreWithProfileRow = ScoreRow & Pick<UserRow, 'username' | 'profilePicture'>;
+
+const scoreColumns = `s.id AS sid, s.user_id AS userId, s.type, s.value,
+  s.submitted_at AS submittedAt, s.game_id AS gameId, s.game_info AS gameInfo`;
 
 /**
  * Build a leaderboard entry with the player's profile
@@ -59,6 +62,7 @@ export class SqliteScoreStorage implements ScoreStorage {
   readonly #selectUser: StatementSync;
   readonly #selectUsers: StatementSync;
   readonly #insertScore: StatementSync;
+  readonly #selectScore: StatementSync;
   readonly #selectAttemptsForLeaderboard: StatementSync;
 
   /**
@@ -87,9 +91,9 @@ export class SqliteScoreStorage implements ScoreStorage {
       INSERT INTO scores (user_id, type, value, submitted_at, game_id, game_info)
       VALUES (?, ?, ?, ?, ?, ?) RETURNING id
     `);
+    this.#selectScore = this.#database.prepare(`SELECT ${scoreColumns} FROM scores s WHERE s.id = ?`);
     this.#selectAttemptsForLeaderboard = this.#database.prepare(`
-      SELECT s.id AS sid, s.user_id AS userId, s.type, s.value, s.submitted_at AS submittedAt,
-        s.game_id AS gameId, s.game_info AS gameInfo, u.username, u.profile_picture AS profilePicture
+      SELECT ${scoreColumns}, u.username, u.profile_picture AS profilePicture
       FROM scores s JOIN users u ON u.id = s.user_id
       WHERE s.game_id = ? AND s.game_info = ? AND s.type = ?
     `);
@@ -112,6 +116,18 @@ export class SqliteScoreStorage implements ScoreStorage {
     if (!this.#comparators.has(id)) return null;
     const row = this.#selectGame.get(id) as Pick<Game, 'id' | 'uri'> | undefined;
     return row ? { ...row } : null;
+  }
+
+  /**
+   * Create a user if the username is missing, preserving any existing profile
+   *
+   * @param username - Name to include in the user list
+   */
+  seedUser(username: string): void {
+    this.#database.prepare(`
+      INSERT INTO users (username)
+      SELECT ? WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = ?)
+    `).run(username, username);
   }
 
   /** {@inheritDoc ScoreStorage.createUser} */
@@ -140,6 +156,12 @@ export class SqliteScoreStorage implements ScoreStorage {
   async saveScore({ userId, type, value, submittedAt, gameId, gameInfo }: NewScore): Promise<ScoreId> {
     const row = this.#insertScore.get(userId, type, value, submittedAt, gameId, gameInfo) as { id: number };
     return row.id;
+  }
+
+  /** {@inheritDoc ScoreStorage.getScore} */
+  async getScore(sid: ScoreId): Promise<Score | null> {
+    const row = this.#selectScore.get(sid) as ScoreRow | undefined;
+    return row ? { ...row } : null;
   }
 
   /**

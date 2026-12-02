@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { createApiHandler } from '../../src/server/routes.ts';
 import { startServer } from '../../src/server/server.ts';
+import { SqliteScoreStorage } from '../../src/server/storage/sqlite.ts';
 import type { NewScore } from '../../src/shared/scores.ts';
 
 const alice = { id: 3, username: 'Alice', profilePicture: null };
@@ -13,7 +14,9 @@ type RouteStorage = Parameters<typeof createApiHandler>[0];
 
 async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {}) {
   const storage: RouteStorage = {
+    getGame: async id => id === 'sudoku' ? { id, uri: '/sudoku.html' } : null,
     getUser: async id => [alice, bob].find(user => user.id === id) ?? null,
+    getScore: async () => assert.fail('Unexpected getScore call'),
     saveScore: async () => assert.fail('Unexpected saveScore call'),
     getLeaderboard: async () => assert.fail('Unexpected getLeaderboard call'),
     listUsers: async () => assert.fail('Unexpected listUsers call'),
@@ -32,7 +35,7 @@ function submit(url: string, body: unknown, path = scorePath) {
   });
 }
 
-test('score submission uses path fields and returns its assigned ID and Location', async t => {
+test('score submission uses path fields and returns its assigned ID', async t => {
   const attempts: NewScore[] = [];
   const url = await startFixture(t, {
     saveScore: async score => {
@@ -122,6 +125,50 @@ test('the leaderboard and user list reject missing or invalid page bounds', asyn
   const missingGameInfo = await fetch(`${url}${scorePath}?start=0&end=2`);
   assert.equal(missingGameInfo.status, 400);
   await missingGameInfo.json();
+});
+
+test('score lookup follows the submission link even after a better attempt', async t => {
+  const storage = new SqliteScoreStorage(':memory:', new Map([['sudoku', (a, b) => a.value - b.value]]));
+  storage.seedGame({ id: 'sudoku', uri: '/sudoku.html' });
+  const userId = await storage.createUser({ username: 'Alice', profilePicture: null });
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+  t.after(async () => {
+    await app.close();
+    storage.close();
+  });
+
+  const first = await submit(app.url, { ...submission, userId });
+  assert.equal(first.status, 201);
+  const location = first.headers.get('location');
+  assert.ok(location);
+  const better = await submit(app.url, { ...submission, userId, value: submission.value - 1 });
+  assert.equal(better.status, 201);
+  const lookup = await fetch(new URL(location, app.url));
+  assert.equal(lookup.status, 200);
+  assert.deepEqual(await lookup.json(), await first.json());
+  assert.equal((await fetch(`${app.url}/api/v1/scores?sid=999`)).status, 404);
+});
+
+test('score lookup requires a positive integer ID', async t => {
+  const url = await startFixture(t);
+  for (const query of ['', '?sid=', '?sid=0', '?sid=-1', '?sid=1.5', '?sid=abc', '?sid=9007199254740992']) {
+    assert.equal((await fetch(`${url}/api/v1/scores${query}`)).status, 400, query);
+  }
+});
+
+test('game lookup returns the registered iframe URI from SQLite', async t => {
+  const storage = new SqliteScoreStorage(':memory:', new Map([['points', (a, b) => b.value - a.value]]));
+  const game = { id: 'points', uri: '/games/points/play.html' };
+  storage.seedGame(game);
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+  t.after(async () => {
+    await app.close();
+    storage.close();
+  });
+
+  const response = await fetch(`${app.url}/api/v1/games/points`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), game);
 });
 
 test('the demo can fetch a page of users and the Sudoku game record', async t => {
