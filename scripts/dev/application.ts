@@ -7,9 +7,11 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
 /**
- * Get the absolute path to the server entry file
- * Uses SERVER_ENTRY or src/server/index.ts, relative to the repo root
- * Throws if the file is missing or inaccessible
+ * Resolve the server entry file from the repo root
+ * SERVER_ENTRY defaults to src/server/index.ts
+ *
+ * @returns The absolute path to the entry file
+ * @throws If the entry file is missing or inaccessible
  */
 export async function serverEntry(): Promise<string> {
   const entry = resolve(root, process.env.SERVER_ENTRY || 'src/server/index.ts');
@@ -21,7 +23,10 @@ export async function serverEntry(): Promise<string> {
 
 /**
  * Stop a child process and wait for it to close
- * Force termination after five seconds; return immediately if already stopped
+ * Force termination after five seconds if the child is still running
+ *
+ * @param child The process to stop
+ * @returns A promise that resolves when the child closes, or immediately if it has already exited
  */
 export async function stopChild(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) return;
@@ -34,8 +39,11 @@ export async function stopChild(child: ChildProcess): Promise<void> {
 
 /**
  * Start the frontend preview and server with automatic reload
- * Calls onExit if the server watcher fails or exits unexpectedly
- * Returns the preview URL and close() to stop both processes
+ *
+ * @param entry Path to the server entry file
+ * @param onExit Called if the server watcher fails to start or exits before shutdown
+ * @returns The preview URL and a close() function that stops the preview and server watcher
+ * @throws If the frontend preview cannot start
  */
 export async function startApplication(entry: string, onExit: (error: Error) => void) {
   const frontend = await createServer({ configFile: resolve(root, 'vite.config.ts'), root: resolve(root, 'web') });
@@ -59,7 +67,11 @@ export async function startApplication(entry: string, onExit: (error: Error) => 
   };
 }
 
-/** Check that web/index.html exists and is accessible, throwing if it isn't */
+/**
+ * Check that the frontend entry file, web/index.html, exists and is accessible
+ *
+ * @throws If web/index.html is missing or inaccessible
+ */
 export async function checkFrontend(): Promise<void> {
   try { await access(resolve(root, 'web/index.html')); } catch (cause) {
     throw new Error('Frontend entry web/index.html does not exist yet. Use dev:services to start the local AT network independently.', { cause });

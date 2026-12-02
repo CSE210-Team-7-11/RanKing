@@ -2,6 +2,7 @@ import type { Game, GameId } from './games.ts';
 import type { PaginationQuery } from './pagination.ts';
 import type { GameInfo, LeaderboardResponse, Score, ScoreId, ScoreType, User } from './scores.ts';
 
+/** JSON response body for a failed API request */
 export interface ApiError {
   error: string;
 }
@@ -16,16 +17,20 @@ export interface UserPath {
   id: number;
 }
 
+/** Route parameters for a game */
 export interface GamePath {
   gid: GameId;
 }
 
+/** Route parameters for one score type within a game */
 export interface GameScoreTypePath extends GamePath {
   type: ScoreType;
 }
 
+/** Route parameters for a player's attempts in a game */
 export interface UserGamePath extends UserPath, GamePath {}
 
+/** Route parameters for a player's attempts of one score type in a game */
 export interface UserGameScoreTypePath extends UserGamePath {
   type: ScoreType;
 }
