@@ -3,6 +3,7 @@ import type { PaginationQuery } from './pagination.ts';
 
 export type { GameId } from './games.ts';
 
+/** Player record included with leaderboard entries */
 export interface User {
   /** Server-assigned incrementing ID */
   id: number;
@@ -39,11 +40,13 @@ export interface Score {
 /** Attempt ready for storage, before the server assigns its score ID */
 export type NewScore = Omit<Score, 'sid'>;
 
+/** Select one score type for a game instance and page through its standings */
 export interface LeaderboardQuery extends PaginationQuery {
   gameId: GameId;
   gameInfo: GameInfo;
   type: ScoreType;
 }
 
+/** A player's best score on the requested board and the player record for that row */
 export type LeaderboardEntry = Score & { user: User };
 export type LeaderboardResponse = LeaderboardEntry[];

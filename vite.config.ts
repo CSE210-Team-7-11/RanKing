@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 
+/** Build the frontend and forward API requests to the app server during local preview */
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
   const host = env.HOST || '127.0.0.1';

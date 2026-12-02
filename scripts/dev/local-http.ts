@@ -1,6 +1,12 @@
 import { createServer, type RequestListener } from 'node:http';
 
-/** Start a local PDS HTTP server with login cookies that work over HTTP */
+/**
+ * Serve a local PDS with login cookies that work over HTTP
+ *
+ * @param app PDS request handler
+ * @param port Loopback port to bind
+ * @returns The HTTP server. Wait for its listening event before sending requests
+ */
 export function listenLocalPds(app: RequestListener, port: number) {
   return createServer((request, response) => {
     const setHeader = response.setHeader.bind(response);
