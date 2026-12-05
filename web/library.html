@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library | RanKing</title>
+    <link rel="stylesheet" href="./global.css">
+    <link rel="stylesheet" href="./library.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="library.html"><img src="assets/logo.png" alt="RankIng Logo"></a>
+        <nav aria-label="Main navigation">
+            <a href="#leaderboards"><img src="assets/leaderboard.png" alt="leaderboard image">Leaderboards</a>
+            <a href="library.html" aria-current="page"><img src="assets/library.png" alt="library image">Library</a>
+            <a href="store.html"><img src="assets/store.png" alt="store image">Store</a>
+            <a href="#account"><img src="assets/account.png" alt="account image">Account</a>
+        </nav>
+    </header>
+
+    <main>
+        <header class="page-header">
+            <h1>Library</h1>
+            <nav aria-label="Layout options">
+                <button type="button">List</button>
+                <button type="button" aria-pressed="true">Grid</button>
+            </nav>
+        </header>
+
+        <section aria-labelledby="games-heading">
+            <h2 id="games-heading">Games</h2>
+            <ul class="game-grid">
+                <li>
+                    <article class="game-card">
+                        <figure class="game-cover cover-blue"><figcaption>Game</figcaption></figure>
+                        <h3>Game title</h3>
+                        <p>Game creator</p>
+                        <button type="button">Play</button>
+                    </article>
+                </li>
+                <li>
+                    <article class="game-card">
+                        <figure class="game-cover cover-purple"><figcaption>Game</figcaption></figure>
+                        <h3>Game title</h3>
+                        <p>Game creator</p>
+                        <button type="button">Play</button>
+                    </article>
+                </li>
+                <li>
+                    <article class="game-card">
+                        <figure class="game-cover cover-orange"><figcaption>Game</figcaption></figure>
+                        <h3>Game title</h3>
+                        <p>Game creator</p>
+                        <button type="button">Play</button>
+                    </article>
+                </li>
+            </ul>
+        </section>
+
+        <footer>
+            <a href="https://github.com/CSE210-Team-7-11/RanKing" ></a>
+        </footer>
+    </main>
+</body>
+</html>

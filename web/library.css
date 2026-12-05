@@ -1,0 +1,69 @@
+.page-header {
+  margin-bottom: 32px;
+}
+
+h2 {
+  margin-bottom: 16px;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-card {
+  padding: 12px;
+  border: 1px solid var(--color-gray);
+  border-radius: 12px;
+  background: var(--color-lavender-pale);
+}
+
+.game-cover {
+  display: grid;
+  min-height: 140px;
+  margin: 0 0 12px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--color-charcoal);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.cover-blue {
+  background: var(--color-lavender);
+}
+
+.cover-purple {
+  background: var(--color-purple);
+  color: var(--color-cream);
+}
+
+.cover-orange {
+  background: var(--color-yellow);
+}
+
+.game-card h3,
+.game-card p {
+  margin: 0 0 8px;
+}
+
+.game-card p {
+  color: var(--color-charcoal);
+}
+
+.game-card button {
+  border-color: var(--color-purple);
+  background: var(--color-purple);
+  color: var(--color-cream);
+}
+
+@media (width <= 600px) {
+  .game-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+}

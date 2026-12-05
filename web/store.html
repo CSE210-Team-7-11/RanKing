@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store | RanKing</title>
+    <link rel="stylesheet" href="./global.css">
+    <link rel="stylesheet" href="./store.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="library.html"><img src="assets/logo.png" alt="RankIng Logo"></a>
+        <nav aria-label="Main navigation">
+            <a href="#leaderboards"><img src="assets/leaderboard.png" alt="leaderboard image">Leaderboards</a>
+            <a href="library.html"><img src="assets/library.png" alt="library image">Library</a>
+            <a href="store.html" aria-current="page"><img src="assets/store.png" alt="store image">Store</a>
+            <a href="#account"><img src="assets/account.png" alt="account image">Account</a>
+        </nav>
+    </header>
+
+    <main>
+        <header class="page-header">
+            <h1>Store</h1>
+            <form role="search">
+                <label for="game-search">Search games</label>
+                <input id="game-search" type="search" placeholder="Search games">
+            </form>
+            <nav aria-label="Layout options">
+                <button type="button">List</button>
+                <button type="button" aria-pressed="true">Grid</button>
+            </nav>
+        </header>
+
+        <section aria-label="Store games">
+            <ul class="store-list">
+                <li>
+                    <article class="store-game">
+                        <figure class="game-cover">
+                            <figcaption>Thumbnail</figcaption>
+                        </figure>
+                        <section class="game-details" aria-labelledby="game-title">
+                            <header>
+                                <h2 id="game-title">Game title</h2>
+                                <button type="button" aria-label="Add game to library">+</button>
+                            </header>
+                            <p>A short description of the game.</p>
+                            <ul class="game-tags">
+                                <li>Tag</li>
+                                <li>Tag</li>
+                                <li>Tag</li>
+                            </ul>
+                        </section>
+                        <section class="game-reviews" aria-labelledby="reviews-heading">
+                            <h3 id="reviews-heading">Reviews</h3>
+                            <p>Player reviews will appear here.</p>
+                        </section>
+                    </article>
+                </li>
+            </ul>
+        </section>
+    </main>
+</body>
+</html>
