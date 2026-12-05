@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { rankingRegistration } from '../../src/shared/account-auth.ts';
 import { createApiHandler } from '../../src/server/routes.ts';
 import { startServer } from '../../src/server/server.ts';
 import { SqliteScoreStorage } from '../../src/server/storage/sqlite.ts';
 import type { NewScore } from '../../src/shared/scores.ts';
 
+const registration = rankingRegistration('https://ranking.example');
 const alice = { id: 3, username: 'Alice', profilePicture: null };
 const bob = { id: 5, username: 'Bob', profilePicture: '#339955' };
 const scorePath = '/api/v1/scores/sudoku/solve-time';
@@ -29,7 +31,7 @@ async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {
     listUsers: async () => assert.fail('Unexpected listUsers call'),
     ...overrides,
   };
-  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration));
   t.after(() => app.close());
   return app.url;
 }
@@ -146,7 +148,7 @@ test('score lookup follows the submission link even after a better attempt', asy
   const storage = new SqliteScoreStorage(':memory:', new Map([['sudoku', (a, b) => a.value - b.value]]));
   storage.seedGame({ id: 'sudoku', uri: '/sudoku.html' });
   const userId = await storage.createUser({ username: 'Alice', profilePicture: null });
-  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration));
   t.after(async () => {
     await app.close();
     storage.close();
@@ -175,7 +177,7 @@ test('game lookup returns the registered iframe URI from SQLite', async t => {
   const storage = new SqliteScoreStorage(':memory:', new Map([['points', (a, b) => b.value - a.value]]));
   const game = { id: 'points', uri: '/games/points/play.html' };
   storage.seedGame(game);
-  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration));
   t.after(async () => {
     await app.close();
     storage.close();

@@ -1,3 +1,4 @@
+import { clientMetadataPath, type rankingRegistration } from '../shared/account-auth.ts';
 import type { SubmitScoreBody } from '../shared/http-api.ts';
 import type { PaginationQuery } from '../shared/pagination.ts';
 import { readJsonBody, type EndpointHandler } from './api.ts';
@@ -73,10 +74,18 @@ const invalidPage = { status: 400, value: { error: 'Expected whole numbers with 
  * Serve score submissions, standings, and record lookups under /api/v1
  *
  * @param storage - Source of user, game, and score records
+ * @param registration - OAuth metadata and service identity for this installation.
  * @returns An endpoint handler that responds with 404 for unmatched routes
  */
-export function createApiHandler(storage: ApiStorage): EndpointHandler {
+export function createApiHandler(
+  storage: ApiStorage,
+  registration: ReturnType<typeof rankingRegistration>,
+): EndpointHandler {
   return async (request, url) => {
+    if (request.method === 'GET' && url.pathname === clientMetadataPath) {
+      return { status: 200, value: registration.metadata };
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/v1/users') {
       const page = parsePagination(url.searchParams);
       return page === null ? invalidPage : { status: 200, value: await storage.listUsers(page) };

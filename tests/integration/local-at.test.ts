@@ -3,7 +3,8 @@ import { after, before, test } from 'node:test';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { startNetwork, rpc, testPassword, testAudience, testMethod } from '../../scripts/dev/network.ts';
-import { verifyTestToken } from '../../scripts/dev/check-server.ts';
+import { InvalidCredentialsError } from '../../src/server/auth/request.ts';
+import { createTestAuthenticator } from '../../scripts/dev/check-server.ts';
 
 let network: Awaited<ReturnType<typeof startNetwork>>;
 before(async () => { network = await startNetwork([0, 0, 0]); });
@@ -23,6 +24,9 @@ test('both PDS accounts resolve through the local identity directory', async () 
 });
 
 test('PDS-issued service tokens verify for the intended account and operation', async t => {
+  const authenticate = createTestAuthenticator(network.config);
+  const request = (token: string) => ({ headers: { authorization: `Bearer ${token}` } });
+  const verify = (token: string) => authenticate(request(token));
   for (const account of network.config.accounts) {
     const session = await rpc<{ accessJwt: string }>(account.pds, 'com.atproto.server.createSession', {
       identifier: account.handle, password: testPassword,
@@ -37,16 +41,16 @@ test('PDS-issued service tokens verify for the intended account and operation', 
       return (await response.json() as { token: string }).token;
     };
     const token = await getToken();
-    assert.equal(await verifyTestToken(token, network.config), account.did);
-    await assert.rejects(verifyTestToken(await getToken('did:web:another.test'), network.config));
-    await assert.rejects(verifyTestToken(await getToken(testAudience, 'app.ranking.test.other'), network.config));
+    assert.equal(await verify(token), account.did);
+    await assert.rejects(verify(await getToken('did:web:another.test')), InvalidCredentialsError);
+    await assert.rejects(verify(await getToken(testAudience, 'app.ranking.test.other')), InvalidCredentialsError);
     const [header, body, signature] = token.split('.');
     const changedSignature = `${signature![0] === 'A' ? 'B' : 'A'}${signature!.slice(1)}`;
-    await assert.rejects(verifyTestToken(`${header}.${body}.${changedSignature}`, network.config));
+    await assert.rejects(verify(`${header}.${body}.${changedSignature}`), InvalidCredentialsError);
 
     const clock = t.mock.method(Date, 'now', () => (expiresAt + 1) * 1000);
     try {
-      await assert.rejects(verifyTestToken(token, network.config), /jwt expired/i);
+      await assert.rejects(verify(token), InvalidCredentialsError);
     } finally {
       clock.mock.restore();
     }
