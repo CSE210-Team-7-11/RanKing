@@ -94,13 +94,15 @@ test('AT accounts use distinct player IDs even when their profile names match', 
   assert.equal(await storage.getUserIdByDid(aliceDid), null);
   assert.deepEqual(await storage.listUsers(page), [demo]);
 
-  const aliceId = await storage.findOrCreateUserByDid(aliceDid, profile);
-  const bobId = await storage.findOrCreateUserByDid(bobDid, profile);
+  const { id: aliceId, created } = await storage.findOrCreateUserByDid(aliceDid, profile);
+  assert.equal(created, true);
+  const { id: bobId } = await storage.findOrCreateUserByDid(bobDid, profile);
   assert.notEqual(aliceId, demo.id);
   assert.notEqual(aliceId, bobId);
   assert.equal(await storage.getUserIdByDid(aliceDid), aliceId);
   assert.equal(await storage.getUserIdByDid(bobDid), bobId);
-  assert.equal(await storage.findOrCreateUserByDid(aliceDid, { ...profile, username: 'Alice2' }), aliceId);
+  const existing = await storage.findOrCreateUserByDid(aliceDid, { ...profile, username: 'Alice2' });
+  assert.deepEqual(existing, { id: aliceId, created: false });
   assert.deepEqual(await storage.listUsers(page), [demo, { id: aliceId, ...profile }, { id: bobId, ...profile }]);
 });
 
@@ -109,13 +111,13 @@ test('AT account links and existing scores survive reopening the database', asyn
   const originalScore = await save(attempt(demo, 120));
   const did = 'did:web:alice.example';
   const profile = { username: 'Alice', profilePicture: '#339955' };
-  const userId = await storage.findOrCreateUserByDid(did, profile);
+  const { id: userId } = await storage.findOrCreateUserByDid(did, profile);
 
   storage.close();
   storage = new SqliteScoreStorage(path, comparators);
 
   assert.equal(await storage.getUserIdByDid(did), userId);
-  assert.equal(await storage.findOrCreateUserByDid(did, profile), userId);
+  assert.deepEqual(await storage.findOrCreateUserByDid(did, profile), { id: userId, created: false });
   assert.deepEqual(await storage.getUser(userId), { id: userId, ...profile });
   assert.deepEqual(await storage.getScore(originalScore.sid), originalScore);
 });

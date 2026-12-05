@@ -4,6 +4,10 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { startNetwork, rpc, testPassword, testAudience, testMethod } from '../../scripts/dev/network.ts';
 import { InvalidCredentialsError } from '../../src/server/auth/request.ts';
+import { rankingRegistration } from '../../src/shared/account-auth.ts';
+import { createApiHandler } from '../../src/server/routes.ts';
+import { startServer } from '../../src/server/server.ts';
+import { SqliteScoreStorage } from '../../src/server/storage/sqlite.ts';
 import { createTestAuthenticator } from '../../scripts/dev/check-server.ts';
 
 let network: Awaited<ReturnType<typeof startNetwork>>;
@@ -55,6 +59,60 @@ test('PDS-issued service tokens verify for the intended account and operation', 
       clock.mock.restore();
     }
   }
+});
+
+test('the API registers verified accounts and records scores under their player IDs', async t => {
+  const registration = rankingRegistration('https://ranking.example');
+  const storage = new SqliteScoreStorage(':memory:', new Map([['sudoku', (a, b) => a.value - b.value]]));
+  storage.seedGame({ id: 'sudoku', uri: '/sudoku.html' });
+  const authenticate = createTestAuthenticator(network.config, registration.service);
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration, authenticate));
+  t.after(async () => { await app.close(); storage.close(); });
+
+  async function client(account: typeof network.config.accounts[number]) {
+    const session = await rpc<{ accessJwt: string }>(account.pds, 'com.atproto.server.createSession', {
+      identifier: account.handle, password: testPassword,
+    });
+    const { audience, method } = registration.service;
+    const params = new URLSearchParams({ aud: audience, lxm: method });
+    const response = await fetch(`${account.pds}/xrpc/com.atproto.server.getServiceAuth?${params}`, {
+      headers: { authorization: `Bearer ${session.accessJwt}` },
+    });
+    assert.equal(response.status, 200);
+    const { token } = await response.json() as { token: string };
+    return async (path: string, body?: object) => {
+      return fetch(app.url + path, {
+        method: body ? 'POST' : 'GET',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    };
+  }
+
+  const alice = await client(network.config.accounts[0]!);
+  const bob = await client(network.config.accounts[1]!);
+  const users = '/api/v1/users';
+  const scores = '/api/v1/scores/sudoku/solve-time';
+  const profile = { username: 'Player', profilePicture: null };
+  const attempt = { gameInfo: '2026-12-05', value: 120 };
+  assert.equal((await alice(users + '/me')).status, 404);
+  assert.equal((await fetch(app.url + users, { method: 'POST' })).status, 401);
+  assert.equal((await fetch(app.url + scores, { method: 'POST' })).status, 401);
+  assert.equal((await alice(scores, attempt)).status, 403);
+  assert.equal((await alice(users, {})).status, 400);
+  const created = await alice(users, profile);
+  assert.equal(created.status, 201);
+  const player = await created.json() as { id: number };
+  assert.deepEqual(await (await fetch(app.url + created.headers.get('location')!)).json(), player);
+  assert.deepEqual(await (await alice(users + '/me')).json(), player);
+  assert.equal((await alice(users, profile)).status, 200);
+  assert.equal((await bob(users, profile)).status, 201);
+  assert.equal((await bob(scores, { ...attempt, userId: player.id })).status, 403);
+  const saved = await alice(scores, attempt);
+  assert.equal(saved.status, 201);
+  assert.equal((await saved.json() as { userId: number }).userId, player.id);
+  const entries = await (await fetch(app.url + scores + '?gameInfo=2026-12-05&start=0&end=10')).json() as { userId: number }[];
+  assert.deepEqual(entries.map(entry => entry.userId), [player.id]);
 });
 
 test('incorrect credentials fail without changing the seeded account', async () => {

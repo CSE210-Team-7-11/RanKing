@@ -59,9 +59,9 @@ export interface ScoreStorage {
    * Resolve an AT account to its RanKing user, creating the user on first use
    * @param did - Verified AT account DID
    * @param profile - Initial profile fields used when creating a user
-   * @returns The player ID associated with this DID
+   * @returns The linked player ID and whether this call created the player
    */
-  findOrCreateUserByDid(did: string, profile: Omit<User, 'id'>): Promise<User['id']>;
+  findOrCreateUserByDid(did: string, profile: Omit<User, 'id'>): Promise<{ id: User['id']; created: boolean }>;
 
   /**
    * List users in ascending ID order

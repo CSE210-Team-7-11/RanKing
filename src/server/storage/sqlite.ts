@@ -163,24 +163,22 @@ export class SqliteScoreStorage implements ScoreStorage {
   }
 
   /** {@inheritDoc ScoreStorage.findOrCreateUserByDid} */
-  async findOrCreateUserByDid(
-    did: string,
-    { username, profilePicture }: Omit<User, 'id'>,
-  ): Promise<User['id']> {
+  async findOrCreateUserByDid(did: string, { username, profilePicture }: Omit<User, 'id'>) {
     const existingId = this.#lookupUserIdByDid(did);
-    if (existingId !== null) return existingId;
+    if (existingId !== null) return { id: existingId, created: false };
 
     this.#database.exec('BEGIN IMMEDIATE');
     try {
       // Another connection may have registered the account before we acquired the write lock.
       let userId = this.#lookupUserIdByDid(did);
+      const created = userId === null;
       if (userId === null) {
         const user = this.#insertUser.get(username, profilePicture) as { id: number };
         userId = user.id;
         this.#insertAtAccount.run(did, userId);
       }
       this.#database.exec('COMMIT');
-      return userId;
+      return { id: userId, created };
     } catch (error) {
       if (this.#database.isTransaction) this.#database.exec('ROLLBACK');
       throw error;
