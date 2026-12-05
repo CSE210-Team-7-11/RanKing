@@ -22,27 +22,34 @@ test('both PDS accounts resolve through the local identity directory', async () 
   }
 });
 
-test('PDS-issued service tokens verify for the intended account and operation', async () => {
+test('PDS-issued service tokens verify for the intended account and operation', async t => {
   for (const account of network.config.accounts) {
     const session = await rpc<{ accessJwt: string }>(account.pds, 'com.atproto.server.createSession', {
       identifier: account.handle, password: testPassword,
     });
+    const expiresAt = Math.floor(Date.now() / 1000) + 60;
     const getToken = async (aud = testAudience, lxm = testMethod) => {
-      const response = await fetch(`${account.pds}/xrpc/com.atproto.server.getServiceAuth?${new URLSearchParams({ aud, lxm })}`, {
+      const params = new URLSearchParams({ aud, lxm, exp: String(expiresAt) });
+      const response = await fetch(`${account.pds}/xrpc/com.atproto.server.getServiceAuth?${params}`, {
         headers: { authorization: `Bearer ${session.accessJwt}` },
       });
       assert.equal(response.status, 200);
       return (await response.json() as { token: string }).token;
     };
     const token = await getToken();
-    const payload = await verifyTestToken(token, network.config);
-    assert.equal(payload.iss, account.did);
-    assert.equal(payload.aud, testAudience);
+    assert.equal(await verifyTestToken(token, network.config), account.did);
     await assert.rejects(verifyTestToken(await getToken('did:web:another.test'), network.config));
     await assert.rejects(verifyTestToken(await getToken(testAudience, 'app.ranking.test.other'), network.config));
     const [header, body, signature] = token.split('.');
     const changedSignature = `${signature![0] === 'A' ? 'B' : 'A'}${signature!.slice(1)}`;
     await assert.rejects(verifyTestToken(`${header}.${body}.${changedSignature}`, network.config));
+
+    const clock = t.mock.method(Date, 'now', () => (expiresAt + 1) * 1000);
+    try {
+      await assert.rejects(verifyTestToken(token, network.config), /jwt expired/i);
+    } finally {
+      clock.mock.restore();
+    }
   }
 });
 

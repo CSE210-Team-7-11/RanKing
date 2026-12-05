@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { formatDidVerificationMethod } from '@atproto/crypto';
-import { verifyJwt } from '@atproto/xrpc-server';
+import { verifyAccountServiceToken } from '../../src/server/at-auth.ts';
 import { testAudience, testMethod, type NetworkConfig } from './network.ts';
 
 /**
@@ -9,22 +9,26 @@ import { testAudience, testMethod, type NetworkConfig } from './network.ts';
  *
  * @param token Service token for the test audience and method
  * @param config Local directory URL and test accounts used to resolve the issuer
- * @returns The verified token payload
+ * @returns The verified account DID
  * @throws If token verification fails or the issuer's signing key cannot be resolved
  */
-export async function verifyTestToken(token: string, config: NetworkConfig) {
-  return verifyJwt(token, testAudience, testMethod, async issuer => {
-    if (!config.accounts.some(account => account.did === issuer)) throw new Error('Unknown test account');
-    const response = await fetch(`${config.plc}/${encodeURIComponent(issuer)}`, {
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!response.ok) throw new Error('Unable to resolve test account');
-    const document = await response.json() as {
-      verificationMethod: { id: string; type: string; publicKeyMultibase: string }[];
-    };
-    const key = document.verificationMethod.find(method => method.id === '#atproto' || method.id === `${issuer}#atproto`);
-    if (!key) throw new Error('Account signing key is missing');
-    return formatDidVerificationMethod(key);
+export function verifyTestToken(token: string, config: NetworkConfig) {
+  return verifyAccountServiceToken(token, {
+    audience: testAudience,
+    method: testMethod,
+    resolveSigningKey: async issuer => {
+      if (!config.accounts.some(account => account.did === issuer)) throw new Error('Unknown test account');
+      const response = await fetch(`${config.plc}/${encodeURIComponent(issuer)}`, {
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (!response.ok) throw new Error('Unable to resolve test account');
+      const document = await response.json() as {
+        verificationMethod: { id: string; type: string; publicKeyMultibase: string }[];
+      };
+      const key = document.verificationMethod.find(method => method.id === '#atproto' || method.id === `${issuer}#atproto`);
+      if (!key) throw new Error('Account signing key is missing');
+      return formatDidVerificationMethod(key);
+    },
   });
 }
 
@@ -52,9 +56,9 @@ export async function startCheckServer(config: NetworkConfig, port: number) {
           } else if (request.url === '/check' && request.method === 'POST') {
             const token = request.headers.authorization?.replace(/^Bearer /, '');
             if (!token) { response.statusCode = 401; response.end('Missing token'); return; }
-            void verifyTestToken(token, config).then(payload => {
+            void verifyTestToken(token, config).then(did => {
               response.setHeader('content-type', 'application/json');
-              response.end(JSON.stringify({ did: payload.iss }));
+              response.end(JSON.stringify({ did }));
             }, () => { response.statusCode = 401; response.end('Invalid test token'); });
           } else next();
         });
