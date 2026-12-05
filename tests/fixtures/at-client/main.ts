@@ -2,7 +2,11 @@ import { BrowserOAuthClient } from '@atproto/oauth-client-browser';
 
 const output = document.querySelector<HTMLOutputElement>('#result')!;
 
-/** Run the browser OAuth and verify its service token */
+/**
+ * Enable sign-in when the fixture has no session. Verify a service token when a session is available
+ *
+ * @throws If OAuth setup, session restoration, or token verification fails
+ */
 async function checkAuthentication() {
   const config = await (await fetch('/network.json')).json() as {
     plc: string;
@@ -19,6 +23,13 @@ async function checkAuthentication() {
     allowHttp: true,
     plcDirectoryUrl: config.plc,
     handleResolver: {
+      /**
+       * Resolve a seeded handle through its local PDS
+       *
+       * @param handle - Handle entered in the test sign-in flow
+       * @returns The account's PLC DID
+       * @throws If the handle is outside the fixture or the PDS lookup fails
+       */
       async resolve(handle: string) {
         const account = config.accounts.find(account => account.handle === handle);
         if (!account) throw new Error('Use a seeded local account');
@@ -51,7 +62,11 @@ async function checkAuthentication() {
   output.dataset.state = 'verified';
 }
 
-/** Keep the failure details from the page for Playwright's error snapshot */
+/**
+ * Mark the fixture as failed so Playwright can report the error
+ *
+ * @param error - Failure to display in the page output
+ */
 function showError(error: unknown) {
   output.dataset.state = 'failed';
   output.textContent = error instanceof Error ? error.message : String(error);

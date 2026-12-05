@@ -21,7 +21,12 @@ export interface NetworkConfig {
   accounts: TestAccount[];
 }
 
-/** Find a free loopback port, releasing it before returning the port number */
+/**
+ * Find a free loopback port
+ *
+ * @returns The port number after releasing the listener
+ * @throws If the listener cannot be opened or closed
+ */
 async function availablePort(): Promise<number> {
   const server = createServer();
   server.listen(0, '127.0.0.1');
@@ -33,8 +38,14 @@ async function availablePort(): Promise<number> {
 }
 
 /**
- * Send a JSON request to a local PDS method and return the parsed response
- * Throws on request failure, a non-OK response, or invalid JSON
+ * Send a JSON request to a local PDS method
+ *
+ * @typeParam T - Expected shape of the parsed response
+ * @param pds Base URL of the local PDS
+ * @param method XRPC method name
+ * @param body JSON-serializable request fields
+ * @returns The parsed response as the caller's expected type
+ * @throws If the request fails, the response status is outside 2xx, or the response is invalid JSON
  */
 export async function rpc<T>(pds: string, method: string, body: object): Promise<T> {
   const response = await fetch(`${pds}/xrpc/${method}`, {
@@ -49,9 +60,11 @@ export async function rpc<T>(pds: string, method: string, body: object): Promise
 
 /**
  * Start the local AT network with two test accounts
- * Takes three ports in PLC, first PDS, second PDS order; use 0 to pick a free port
- * Returns the account and service config, plus close() to stop the network
- * Cleans up services and temporary files on close or startup failure
+ * Startup failures trigger cleanup of services and temporary data created so far
+ *
+ * @param ports Ports for the PLC directory and the two PDS instances, in that order. Use 0 to pick a free port
+ * @returns Account and service configuration, plus a close() function that stops the services and removes their data
+ * @throws If the ports are invalid or a service or test account fails to initialize
  */
 export async function startNetwork(ports = [2582, 2583, 2584]) {
   if (ports.length !== 3 || ports.some(port => !Number.isInteger(port) || port < 0 || port > 65535)) {
@@ -64,6 +77,11 @@ export async function startNetwork(ports = [2582, 2583, 2584]) {
   const directory = await mkdtemp(join(tmpdir(), 'ranking-at-'));
   const services: { destroy(): Promise<void> }[] = [];
   let closed = false;
+  /**
+   * Shut down the network and remove its temporary data
+   *
+   * @throws If service shutdown or data cleanup fails
+   */
   const close = async () => {
     if (closed) return;
     closed = true;

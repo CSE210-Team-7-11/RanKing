@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import browserConfig from './playwright.config.ts';
 
+/** Run the OAuth browser tests against their own local account services */
 export default defineConfig({
   ...browserConfig,
   testDir: './tests/at-browser',
