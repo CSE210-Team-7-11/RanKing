@@ -1,0 +1,38 @@
+.page-header {
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.page-header button {
+  border-color: var(--color-purple);
+  color: var(--color-purple);
+}
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-summary h2 {
+  margin: 0;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+@media (width <= 700px) {
+
+  .page-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .avatar {
+    width: 48px;
+    height: 48px;
+  }
+}
