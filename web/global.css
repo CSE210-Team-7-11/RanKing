@@ -18,11 +18,11 @@
 }
 
 body {
-  min-width: 320px;
-  margin: 8px;
-  background: var(--color-charcoal);
-  color: var(--color-charcoal);
+  margin: 0;
   font-family: system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 a {
@@ -110,7 +110,7 @@ button {
 }
 
 main {
-  min-height: calc(100vh - 104px);
+  flex: 1;
   padding: var(--layout-gutter);
   background: var(--color-lavender-pale);
 }
