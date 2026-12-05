@@ -6,7 +6,7 @@ The tools below support local development and the checks run during review. Inst
 
 [ADR-0005](../decisions/0005-development-toolchain.md)
 
-Node.js 24 runs the backend and development tools. npm installs dependencies and runs the commands defined in `package.json`.
+Node.js runs the backend and development tools. npm installs dependencies and runs the commands defined in `package.json`.
 
 ## Compilation and preview
 
