@@ -15,11 +15,18 @@ h2 {
 
 .leaderboard-filters select {
   padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--color-purple);
+  border: 1px solid var(--color-royal-purple);
   border-radius: 8px;
-  background: var(--color-lavender-pale);
+  background: var(--color-lavender);
   color: inherit;
   font: inherit;
+}
+
+.store-link {
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border: 1px solid var(--color-royal-purple);
+  border-radius: 8px;
+  color: var(--color-royal-purple);
 }
 
 .leaderboard {
@@ -39,7 +46,7 @@ h2 {
 }
 
 .leaderboard td {
-  background: var(--color-lavender-soft);
+  background: var(--color-light-lavender);
 }
 
 .leaderboard th:first-child,
@@ -59,20 +66,39 @@ h2 {
   height: 32px;
   margin-right: 12px;
   border-radius: 50%;
-  background: var(--color-lavender-pale);
+  background: var(--color-light-lavender);
   vertical-align: middle;
   object-fit: cover;
 }
 
-.leaderboard .rank-first td {
-  background: var(--color-yellow);
-  color: var(--color-purple);
-  font-weight: 700;
+.leaderboard tbody tr.rank-first {
+  background: linear-gradient(90deg,
+      var(--color-royal-gold) 25%,
+      var(--color-lemon-yellow) 50%,
+      var(--color-royal-gold) 75%);
+  color: var(--color-monestary-black);
 }
 
-.leaderboard tr[aria-current="true"] td {
-  background: var(--color-purple);
-  color: var(--color-cream);
+.leaderboard tbody tr.rank-first td {
+  background: transparent;
+}
+
+.leaderboard tbody tr:not(.rank-first) td {
+  background: transparent;
+  border-block: 1px solid var(--color-cobblestone-gray);
+}
+
+.leaderboard tbody tr:not(.rank-first) td:first-child {
+  border-left: 1px solid var(--color-cobblestone-gray);
+}
+
+.leaderboard tbody tr:not(.rank-first) td:last-child {
+  border-right: 1px solid var(--color-cobblestone-gray);
+}
+
+.leaderboard tbody tr[aria-current="true"] td {
+  background: var(--color-royal-purple);
+  color: var(--color-lemon-yellow);
 }
 
 .pagination {
@@ -92,7 +118,7 @@ h2 {
   cursor: default;
 }
 
-@media (width <= 700px) {
+@media (width <=700px) {
   .page-header {
     align-items: flex-start;
     flex-wrap: wrap;
