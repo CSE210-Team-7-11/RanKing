@@ -61,7 +61,7 @@ test('PDS-issued service tokens verify for the intended account and operation', 
   }
 });
 
-test('the API registers verified accounts and records scores under their player IDs', async t => {
+test('the API registers verified accounts, records scores, and keeps history private', async t => {
   const registration = rankingRegistration('https://ranking.example');
   const storage = new SqliteScoreStorage(':memory:', new Map([['sudoku', (a, b) => a.value - b.value]]));
   storage.seedGame({ id: 'sudoku', uri: '/sudoku.html' });
@@ -103,16 +103,39 @@ test('the API registers verified accounts and records scores under their player 
   const created = await alice(users, profile);
   assert.equal(created.status, 201);
   const player = await created.json() as { id: number };
+  const historyPath = `${users}/${player.id}/sudoku`;
+  const historyUrls = [historyPath, historyPath + '/solve-time'].map(path => path + '?start=0&end=10');
   assert.deepEqual(await (await fetch(app.url + created.headers.get('location')!)).json(), player);
   assert.deepEqual(await (await alice(users + '/me')).json(), player);
   assert.equal((await alice(users, profile)).status, 200);
+  for (const history of historyUrls) {
+    const unregistered = await bob(history);
+    assert.equal(unregistered.status, 403);
+    await unregistered.json();
+  }
   assert.equal((await bob(users, profile)).status, 201);
   assert.equal((await bob(scores, { ...attempt, userId: player.id })).status, 403);
   const saved = await alice(scores, attempt);
   assert.equal(saved.status, 201);
-  assert.equal((await saved.json() as { userId: number }).userId, player.id);
+  const savedScore = await saved.json() as { userId: number };
+  assert.equal(savedScore.userId, player.id);
   const entries = await (await fetch(app.url + scores + '?gameInfo=2026-12-05&start=0&end=10')).json() as { userId: number }[];
   assert.deepEqual(entries.map(entry => entry.userId), [player.id]);
+
+  for (const history of historyUrls) {
+    const owner = await alice(history);
+    assert.equal(owner.status, 200);
+    assert.deepEqual(await owner.json(), [savedScore]);
+
+    const otherPlayer = await bob(history);
+    assert.equal(otherPlayer.status, 403);
+    await otherPlayer.json();
+
+    const anonymous = await fetch(app.url + history);
+    assert.equal(anonymous.status, 401);
+    assert.equal(anonymous.headers.get('www-authenticate'), 'Bearer');
+    await anonymous.json();
+  }
 });
 
 test('incorrect credentials fail without changing the seeded account', async () => {

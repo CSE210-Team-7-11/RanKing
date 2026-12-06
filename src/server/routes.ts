@@ -142,17 +142,21 @@ export function createApiHandler(
 
     const [, userSegment, historyGameSegment, historyTypeSegment] = userScoresPath.exec(url.pathname) ?? [];
     if (request.method === 'GET' && userSegment && historyGameSegment) {
-      const userId = parseNonNegativeInteger(userSegment);
-      if (userId === null) return { status: 400, value: { error: 'Expected an integer user ID' } };
+      const did = await authenticate(request);
+      const requestedUserId = parseNonNegativeInteger(userSegment);
+      if (requestedUserId === null) return { status: 400, value: { error: 'Expected an integer user ID' } };
+      const playerId = await storage.getUserIdByDid(did);
+      if (playerId !== requestedUserId) {
+        return { status: 403, value: { error: 'You can only read your own score history' } };
+      }
       const gameId = decodePathSegment(historyGameSegment);
       const type = historyTypeSegment === undefined ? undefined : decodePathSegment(historyTypeSegment);
       if (gameId === null || type === null || await storage.getGame(gameId) === null) {
         return { status: 400, value: { error: 'Invalid game or score type' } };
       }
-      if (await storage.getUser(userId) === null) return { status: 404, value: { error: 'User not found' } };
       const page = parsePagination(url.searchParams);
       if (page === null) return invalidPage;
-      return { status: 200, value: await storage.getUserScores({ userId, gameId, type, ...page }) };
+      return { status: 200, value: await storage.getUserScores({ userId: playerId, gameId, type, ...page }) };
     }
 
     const [, gameSegment] = gamePath.exec(url.pathname) ?? [];

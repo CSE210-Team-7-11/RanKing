@@ -171,13 +171,14 @@ test('score history forwards the player, game, optional score type, and page', a
   ]);
 });
 
-test('score history rejects malformed paths, unknown games, and unknown users', async t => {
+test('score history rejects malformed paths, unknown games, and other player IDs', async t => {
   const url = await startFixture(t);
   for (const [path, status] of [
     ['/api/v1/users/abc/sudoku', 400],
     ['/api/v1/users/3/%E0', 400],
     ['/api/v1/users/3/unknown', 400],
-    ['/api/v1/users/123/sudoku', 404],
+    ['/api/v1/users/5/sudoku', 403],
+    ['/api/v1/users/123/sudoku', 403],
   ] as const) {
     const response = await fetch(`${url}${path}?start=0&end=1`);
     assert.equal(response.status, status, path);
