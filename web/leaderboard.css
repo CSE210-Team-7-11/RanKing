@@ -93,7 +93,6 @@ h2 {
 }
 
 @media (width <= 700px) {
-
   .page-header {
     align-items: flex-start;
     flex-wrap: wrap;
