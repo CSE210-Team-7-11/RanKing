@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { rankingRegistration } from '../../src/shared/account-auth.ts';
 import { createApiHandler } from '../../src/server/routes.ts';
 import { startServer } from '../../src/server/server.ts';
 import { SqliteScoreStorage } from '../../src/server/storage/sqlite.ts';
 import type { NewScore } from '../../src/shared/scores.ts';
 
+const registration = rankingRegistration('https://ranking.example');
+const aliceDid = 'did:web:alice.example' as const;
 const alice = { id: 3, username: 'Alice', profilePicture: null };
 const bob = { id: 5, username: 'Bob', profilePicture: '#339955' };
 const scorePath = '/api/v1/scores/sudoku/solve-time';
@@ -21,6 +24,8 @@ type RouteStorage = Parameters<typeof createApiHandler>[0];
  */
 async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {}) {
   const storage: RouteStorage = {
+    findOrCreateUserByDid: async () => assert.fail('Unexpected signup'),
+    getUserIdByDid: async did => did === aliceDid ? alice.id : null,
     getGame: async id => id === 'sudoku' ? { id, uri: '/sudoku.html' } : null,
     getUser: async id => [alice, bob].find(user => user.id === id) ?? null,
     getScore: async () => assert.fail('Unexpected getScore call'),
@@ -30,7 +35,7 @@ async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {
     listUsers: async () => assert.fail('Unexpected listUsers call'),
     ...overrides,
   };
-  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration, async () => aliceDid));
   t.after(() => app.close());
   return app.url;
 }
@@ -79,7 +84,7 @@ test('score submission uses path fields and returns its assigned ID', async t =>
   assert.deepEqual(await response.json(), { ...saved, sid: 42 });
 });
 
-test('score submission rejects invalid fields, unknown games, and unknown users', async t => {
+test('score submission rejects invalid fields, unknown games, and another player ID', async t => {
   const url = await startFixture(t);
   for (const body of [
     null,
@@ -96,8 +101,8 @@ test('score submission rejects invalid fields, unknown games, and unknown users'
   assert.equal(game.status, 400);
   await game.json();
   const user = await submit(url, { ...submission, userId: 123 });
-  assert.equal(user.status, 404);
-  assert.deepEqual(await user.json(), { error: 'User not found' });
+  assert.equal(user.status, 403);
+  assert.deepEqual(await user.json(), { error: 'Cannot submit a score for another player' });
 });
 
 test('leaderboard forwards the game, score type, puzzle, and page and returns rows with score IDs', async t => {
@@ -183,8 +188,8 @@ test('score history rejects malformed paths, unknown games, and unknown users', 
 test('score lookup follows the submission link even after a better attempt', async t => {
   const storage = new SqliteScoreStorage(':memory:', new Map([['sudoku', (a, b) => a.value - b.value]]));
   storage.seedGame({ id: 'sudoku', uri: '/sudoku.html' });
-  const userId = await storage.createUser({ username: 'Alice', profilePicture: null });
-  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+  const { id: userId } = await storage.findOrCreateUserByDid(aliceDid, { username: 'Alice', profilePicture: null });
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration, async () => aliceDid));
   t.after(async () => {
     await app.close();
     storage.close();
@@ -213,7 +218,7 @@ test('game lookup returns the registered iframe URI from SQLite', async t => {
   const storage = new SqliteScoreStorage(':memory:', new Map([['points', (a, b) => b.value - a.value]]));
   const game = { id: 'points', uri: '/games/points/play.html' };
   storage.seedGame(game);
-  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration, async () => aliceDid));
   t.after(async () => {
     await app.close();
     storage.close();

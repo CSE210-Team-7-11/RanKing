@@ -85,6 +85,43 @@ test('getUser returns null for an unknown ID', async () => {
   assert.equal(await storage.getUser(1), null);
 });
 
+test('AT accounts use distinct player IDs even when their profile names match', async () => {
+  const profile = { username: 'Alice', profilePicture: null };
+  const demo = await createUser(profile.username);
+  const aliceDid = 'did:web:alice.example';
+  const bobDid = 'did:web:bob.example';
+
+  assert.equal(await storage.getUserIdByDid(aliceDid), null);
+  assert.deepEqual(await storage.listUsers(page), [demo]);
+
+  const { id: aliceId, created } = await storage.findOrCreateUserByDid(aliceDid, profile);
+  assert.equal(created, true);
+  const { id: bobId } = await storage.findOrCreateUserByDid(bobDid, profile);
+  assert.notEqual(aliceId, demo.id);
+  assert.notEqual(aliceId, bobId);
+  assert.equal(await storage.getUserIdByDid(aliceDid), aliceId);
+  assert.equal(await storage.getUserIdByDid(bobDid), bobId);
+  const existing = await storage.findOrCreateUserByDid(aliceDid, { ...profile, username: 'Alice2' });
+  assert.deepEqual(existing, { id: aliceId, created: false });
+  assert.deepEqual(await storage.listUsers(page), [demo, { id: aliceId, ...profile }, { id: bobId, ...profile }]);
+});
+
+test('AT account links and existing scores survive reopening the database', async () => {
+  const demo = await createUser('Demo');
+  const originalScore = await save(attempt(demo, 120));
+  const did = 'did:web:alice.example';
+  const profile = { username: 'Alice', profilePicture: '#339955' };
+  const { id: userId } = await storage.findOrCreateUserByDid(did, profile);
+
+  storage.close();
+  storage = new SqliteScoreStorage(path, comparators);
+
+  assert.equal(await storage.getUserIdByDid(did), userId);
+  assert.deepEqual(await storage.findOrCreateUserByDid(did, profile), { id: userId, created: false });
+  assert.deepEqual(await storage.getUser(userId), { id: userId, ...profile });
+  assert.deepEqual(await storage.getScore(originalScore.sid), originalScore);
+});
+
 test('seeding adds demo data and preserves it across repeat runs', async t => {
   const player = await createUser('Existing player', '#ff0000');
   const score = await save(attempt(player, 120));

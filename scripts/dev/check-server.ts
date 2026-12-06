@@ -1,31 +1,21 @@
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { formatDidVerificationMethod } from '@atproto/crypto';
-import { verifyJwt } from '@atproto/xrpc-server';
+import type { AtService } from '../../src/shared/account-auth.ts';
+import { DidPlcResolver } from '@atproto/identity';
+import { createAtAuthenticator } from '../../src/server/auth/at-service-token.ts';
+import { adaptEndpoint } from '../../src/server/api.ts';
 import { testAudience, testMethod, type NetworkConfig } from './network.ts';
 
 /**
- * Verify a local account's service token for the test request
+ * Authenticate fixture requests against the local PLC directory.
  *
- * @param token Service token for the test audience and method
- * @param config Local directory URL and test accounts used to resolve the issuer
- * @returns The verified token payload
- * @throws If token verification fails or the issuer's signing key cannot be resolved
+ * @param config - Local network serving the test accounts.
+ * @param service - Token audience and method used by the API under test.
+ * @returns The server authenticator configured for the fixture's audience and method.
  */
-export async function verifyTestToken(token: string, config: NetworkConfig) {
-  return verifyJwt(token, testAudience, testMethod, async issuer => {
-    if (!config.accounts.some(account => account.did === issuer)) throw new Error('Unknown test account');
-    const response = await fetch(`${config.plc}/${encodeURIComponent(issuer)}`, {
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (!response.ok) throw new Error('Unable to resolve test account');
-    const document = await response.json() as {
-      verificationMethod: { id: string; type: string; publicKeyMultibase: string }[];
-    };
-    const key = document.verificationMethod.find(method => method.id === '#atproto' || method.id === `${issuer}#atproto`);
-    if (!key) throw new Error('Account signing key is missing');
-    return formatDidVerificationMethod(key);
-  });
+export function createTestAuthenticator(config: NetworkConfig, service: AtService = { audience: testAudience, method: testMethod }) {
+  const resolver = new DidPlcResolver(config.plc, 5000, undefined, fetch);
+  return createAtAuthenticator(service, resolver);
 }
 
 /**
@@ -37,6 +27,10 @@ export async function verifyTestToken(token: string, config: NetworkConfig) {
  * @throws If the server cannot start, including when the port is unavailable
  */
 export async function startCheckServer(config: NetworkConfig, port: number) {
+  const authenticate = createTestAuthenticator(config);
+  const check = adaptEndpoint(async request => ({
+    status: 200, value: { did: await authenticate(request) },
+  }));
   const server = await createServer({
     configFile: false,
     root: fileURLToPath(new URL('../../tests/fixtures/at-client/', import.meta.url)),
@@ -50,12 +44,7 @@ export async function startCheckServer(config: NetworkConfig, port: number) {
             response.setHeader('cache-control', 'no-store');
             response.end(JSON.stringify({ ...config, audience: testAudience, method: testMethod }));
           } else if (request.url === '/check' && request.method === 'POST') {
-            const token = request.headers.authorization?.replace(/^Bearer /, '');
-            if (!token) { response.statusCode = 401; response.end('Missing token'); return; }
-            void verifyTestToken(token, config).then(payload => {
-              response.setHeader('content-type', 'application/json');
-              response.end(JSON.stringify({ did: payload.iss }));
-            }, () => { response.statusCode = 401; response.end('Invalid test token'); });
+            check(request, response);
           } else next();
         });
       },

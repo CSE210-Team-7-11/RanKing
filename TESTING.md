@@ -40,7 +40,28 @@ Place unit tests in `tests/unit/` and integration tests in `tests/integration/`,
 
 Use Playwright for browser tests. Put application tests in `tests/browser/` and local AT authentication tests in `tests/at-browser/`.
 
-When working on AT authentication tests, use `playwright.at.config.ts` to configure service startup. The test page is in `tests/fixtures/at-client/`.
+The AT browser suite starts its own local accounts and sign-in page. It verifies that the browser can sign in, obtain a service token, and restore the same session after a reload. The backend integration suite exercises player registration and authenticated score submission through the ranking API.
+
+### Tests that use a player account
+
+Run `npm run dev:services` to start the local account services. The terminal prints the test handles and their password. The services write their directory URL and account details to `.local/at.json`. Leave them running while you work so the accounts keep their identities.
+
+For a browser test, use the app's sign-in screen. Configure its OAuth client for loopback HTTP and the `plc` directory from `.local/at.json`. The file lists each test handle with its DID and provider URL. Use those entries to resolve the local handles.
+
+On the API side, pass the same directory to the authenticator when starting the test server:
+
+```ts
+const config = JSON.parse(await readFile('.local/at.json', 'utf8'));
+const registration = rankingRegistration('http://127.0.0.1:5173');
+const authenticate = createTestAuthenticator(config, registration.service);
+const handler = createApiHandler(storage, registration, authenticate);
+```
+
+`createTestAuthenticator` is in `scripts/dev/check-server.ts`. Use the frontend's origin for `rankingRegistration` so the API accepts service tokens issued for that app.
+
+Open the app in Playwright and sign in with one of the printed handles. Enter the password at the provider and approve access. On returning to the app, register a player profile for that account. Open the screen you want to test in the same browser context to keep using that player.
+
+For a backend route test, you can supply the caller directly. Create a player in the test database with `storage.findOrCreateUserByDid(did, profile)` and use the returned `id` to set up their data. Start the test server with `createApiHandler(storage, registration, async () => did)`. Requests to that handler now run as the registered player. For example, a score submitted without a `userId` should be stored under the ID returned at registration.
 
 ## Failed CI checks
 
