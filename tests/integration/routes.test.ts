@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { comparators } from '../../src/server/games.ts';
 import { createApiHandler } from '../../src/server/routes.ts';
 import { startServer } from '../../src/server/server.ts';
 import { SqliteScoreStorage } from '../../src/server/storage/sqlite.ts';
-import type { NewScore } from '../../src/shared/scores.ts';
+import type { LeaderboardResponse, NewScore } from '../../src/shared/scores.ts';
 
 const alice = { id: 3, username: 'Alice', profilePicture: null };
 const bob = { id: 5, username: 'Bob', profilePicture: '#339955' };
@@ -140,6 +141,37 @@ test('the leaderboard and user list reject missing or invalid page bounds', asyn
   const missingGameInfo = await fetch(`${url}${scorePath}?start=0&end=2`);
   assert.equal(missingGameInfo.status, 400);
   await missingGameInfo.json();
+});
+
+test('the leaderboard ranks each player by their best submitted solve time', async t => {
+  const storage = new SqliteScoreStorage(':memory:', comparators);
+  t.after(() => storage.close());
+  storage.seedGame({ id: 'sudoku', uri: '/sudoku.html' });
+  const aliceId = await storage.createUser({ username: 'Alice', profilePicture: null });
+  const bobId = await storage.createUser({ username: 'Bob', profilePicture: null });
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage));
+
+  try {
+    for (const attempt of [
+      { userId: aliceId, value: 120 },
+      { userId: bobId, value: 115 },
+      { userId: aliceId, value: 110 },
+    ]) {
+      const response = await submit(app.url, { ...submission, ...attempt });
+      assert.equal(response.status, 201);
+      await response.json();
+    }
+
+    const response = await fetch(`${app.url}${scorePath}?gameInfo=${submission.gameInfo}&start=0&end=10`);
+    assert.equal(response.status, 200);
+    const leaderboard = await response.json() as LeaderboardResponse;
+    assert.deepEqual(leaderboard.map(({ user, value }) => [user.username, value]), [
+      ['Alice', 110],
+      ['Bob', 115],
+    ]);
+  } finally {
+    await app.close();
+  }
 });
 
 test('score lookup follows the submission link even after a better attempt', async t => {
