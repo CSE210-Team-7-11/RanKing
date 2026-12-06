@@ -109,6 +109,19 @@ button {
   object-fit: contain;
 }
 
+.page-header nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-header nav button img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
 main {
   min-height: calc(100vh - 104px);
   padding: var(--layout-gutter);
