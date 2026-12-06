@@ -12,7 +12,11 @@
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  column-gap: 16px;
+}
+
+.profile-summary h2,
+.profile-summary p {
+  grid-column: 2;
 }
 
 .profile-summary h2 {
@@ -35,6 +39,7 @@
   grid-row: span 2;
   width: 64px;
   height: 64px;
+  margin-right: 16px;
   border-radius: 50%;
 }
 
