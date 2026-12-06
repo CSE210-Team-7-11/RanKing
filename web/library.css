@@ -15,35 +15,40 @@ h2 {
   list-style: none;
 }
 
+body[data-layout="list"] .game-grid {
+  display: flex;
+  flex-direction: column;
+}
+
 .game-card {
   padding: 12px;
-  border: 1px solid var(--color-gray);
+  border: 2px solid var(--color-cobblestone-gray);
   border-radius: 12px;
-  background: var(--color-lavender-pale);
+  background: var(--color-light-lavender);
+}
+
+body[data-layout="list"] .game-card {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) 1fr;
+  align-items: center;
+  gap: 0 16px;
+}
+
+.game-card-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 12px;
+  border-radius: 8px;
+}
+
+body[data-layout="list"] .game-card-media {
+  grid-row: span 2;
+  margin-bottom: 0;
 }
 
 .game-cover {
-  display: grid;
-  min-height: 140px;
-  margin: 0 0 12px;
-  place-items: center;
-  border-radius: 8px;
-  color: var(--color-charcoal);
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.cover-blue {
-  background: var(--color-lavender);
-}
-
-.cover-purple {
-  background: var(--color-purple);
-  color: var(--color-cream);
-}
-
-.cover-orange {
-  background: var(--color-yellow);
+  height: 100%;
 }
 
 .game-card h3,
@@ -52,18 +57,45 @@ h2 {
 }
 
 .game-card p {
-  color: var(--color-charcoal);
+  color: var(--color-monastery-black);
 }
 
-.game-card button {
-  border-color: var(--color-purple);
-  background: var(--color-purple);
-  color: var(--color-cream);
+.game-card-play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  border-color: var(--color-royal-purple);
+  background: var(--color-royal-purple);
+  color: var(--color-lemon-yellow);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.game-card:hover .game-card-play,
+.game-card:focus-within .game-card-play {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 @media (width <= 600px) {
   .game-grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
+  }
+}
+
+@media (hover: none) {
+  .game-card-play {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card-play {
+    transition: none;
   }
 }

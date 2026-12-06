@@ -4,17 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Library | RanKing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Protest+Strike&family=PT+Sans+Caption&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./global.css">
     <link rel="stylesheet" href="./library.css">
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="library.html"><img src="assets/home.svg" alt="RanKing"></a>
+        <a class="brand" href="library.html"><img src="assets/logo_black.svg" alt="RanKing"></a>
         <nav aria-label="Main navigation">
-            <a href="leaderboard.html"><img src="assets/globe_lavender.svg" alt="Leaderboard redirect"></a>
-            <a href="library.html" aria-current="page"><img src="assets/library_purple.svg" alt="Library redirect"></a>
-            <a href="store.html"><img src="assets/store_lavender.svg" alt="Store redirect"></a>
-            <a href="account.html"><img src="assets/friend_lavender.svg" alt="Account redirect"></a>
+            <a href="leaderboard.html"><img src="assets/globe_lavender.svg" alt="Leaderboard"></a>
+            <a href="library.html" aria-current="page"><img src="assets/library_purple.svg" alt="Library"></a>
+            <a href="store.html"><img src="assets/store_lavender.svg" alt="Store"></a>
+            <a href="profile.html"><img src="assets/friend_lavender.svg" alt="Profile"></a>
         </nav>
     </header>
 
@@ -22,8 +25,8 @@
         <header class="page-header">
             <h1>Library</h1>
             <nav aria-label="Layout options">
-                <button type="button"><img src="assets/list_lavender.svg" alt="">List</button>
-                <button type="button" aria-pressed="true"><img src="assets/card_purple.svg" alt="">Grid</button>
+                <button type="button" data-layout-toggle="list"><img src="assets/list_lavender.svg" data-active="assets/list_purple.svg" data-inactive="assets/list_lavender.svg" alt="">List</button>
+                <button type="button" data-layout-toggle="grid" aria-pressed="true"><img src="assets/card_purple.svg" data-active="assets/card_purple.svg" data-inactive="assets/card_lavender.svg" alt="">Grid</button>
             </nav>
         </header>
 
@@ -32,34 +35,49 @@
             <ul class="game-grid">
                 <li>
                     <article class="game-card">
-                        <figure class="game-cover cover-blue"><figcaption>Game</figcaption></figure>
+                        <div class="game-card-media">
+                            <img class="game-cover" src="assets/game-placeholder.svg" alt="Placeholder cover for Game title">
+                            <button class="game-card-play" type="button">Play</button>
+                        </div>
                         <h3>Game title</h3>
                         <p>Game creator</p>
-                        <button type="button">Play</button>
                     </article>
                 </li>
                 <li>
                     <article class="game-card">
-                        <figure class="game-cover cover-purple"><figcaption>Game</figcaption></figure>
+                        <div class="game-card-media">
+                            <img class="game-cover" src="assets/game-placeholder.svg" alt="Placeholder cover for Game title">
+                            <button class="game-card-play" type="button">Play</button>
+                        </div>
                         <h3>Game title</h3>
                         <p>Game creator</p>
-                        <button type="button">Play</button>
                     </article>
                 </li>
                 <li>
                     <article class="game-card">
-                        <figure class="game-cover cover-orange"><figcaption>Game</figcaption></figure>
+                        <div class="game-card-media">
+                            <img class="game-cover" src="assets/game-placeholder.svg" alt="Placeholder cover for Game title">
+                            <button class="game-card-play" type="button">Play</button>
+                        </div>
                         <h3>Game title</h3>
                         <p>Game creator</p>
-                        <button type="button">Play</button>
                     </article>
                 </li>
             </ul>
+            <template id="game-card-template">
+                <li>
+                    <article class="game-card">
+                        <div class="game-card-media">
+                            <img class="game-cover" src="assets/game-placeholder.svg" alt="" data-game-cover>
+                            <button class="game-card-play" type="button" data-game-play>Play</button>
+                        </div>
+                        <h3 data-game-title>Game title</h3>
+                        <p data-game-creator>Game creator</p>
+                    </article>
+                </li>
+            </template>
         </section>
-
-        <footer>
-            <a href="https://github.com/CSE210-Team-7-11/RanKing" ></a>
-        </footer>
     </main>
+    <script type="module" src="./layout-toggle.ts"></script>
 </body>
 </html>

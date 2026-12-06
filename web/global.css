@@ -1,12 +1,14 @@
 :root {
-  --color-cream: #faebab;
-  --color-lavender-pale: #e7d8f5;
-  --color-lavender-soft: #c2a5dd;
-  --color-gray: #a8a8a8;
-  --color-yellow: #f3ce2c;
+  --color-lemon-yellow: #faebab;
+  --color-royal-gold: #f3ce2c;
+  --color-light-lavender: #e7d8f5;
   --color-lavender: #c49de7;
-  --color-purple: #661eaa;
-  --color-charcoal: #262626;
+  --color-royal-purple: #661eaa;
+  --color-cobblestone-gray: #a8a8a8;
+  --color-monastery-black: #262626;
+  --font-title: "Bowlby One SC", sans-serif;
+  --font-heading: "Protest Strike", sans-serif;
+  --font-body: "PT Sans Caption", sans-serif;
   --layout-gutter: 1.25rem;
   --layout-gutter-mobile: 0.75rem;
   --control-padding-block: 0.5rem;
@@ -20,9 +22,9 @@
 body {
   min-width: 320px;
   margin: 8px;
-  background: var(--color-charcoal);
-  color: var(--color-charcoal);
-  font-family: system-ui, sans-serif;
+  background: var(--color-monastery-black);
+  color: var(--color-monastery-black);
+  font-family: var(--font-body);
 }
 
 a {
@@ -33,9 +35,9 @@ a {
 button,
 input {
   padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--color-gray);
+  border: 1px solid var(--color-cobblestone-gray);
   border-radius: 8px;
-  background: var(--color-lavender-pale);
+  background: var(--color-light-lavender);
   color: inherit;
   font: inherit;
 }
@@ -54,8 +56,8 @@ button {
 .site-header {
   min-height: 88px;
   padding-inline: var(--layout-gutter);
-  background: var(--color-purple);
-  color: var(--color-yellow);
+  background: var(--color-royal-purple);
+  color: var(--color-royal-gold);
 }
 
 .site-header nav {
@@ -74,12 +76,42 @@ button {
 }
 
 .brand {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  color: var(--color-yellow);
+  color: var(--color-royal-gold);
   font-size: 1.6rem;
   font-weight: 700;
+}
+
+.brand::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    -76deg,
+    var(--color-royal-gold) 29%,
+    var(--color-lemon-yellow) 50%,
+    var(--color-royal-gold) 72%
+  );
+  background-position: 34% 50%;
+  background-size: 200% 100%;
+  content: "";
+  pointer-events: none;
+  mask: url("./assets/logo_black.svg") center / contain no-repeat;
+}
+
+.brand:hover::after,
+.brand:focus-visible::after {
+  animation: brand-shimmer 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes brand-shimmer {
+  to {
+    background-position: -66% 50%;
+  }
 }
 
 .brand img {
@@ -94,12 +126,21 @@ button {
   align-items: center;
   gap: 8px;
   padding-inline: var(--layout-gutter);
-  color: var(--color-yellow);
+  color: var(--color-royal-gold);
 }
 
 .site-header nav a[aria-current="page"] {
-  background: var(--color-lavender-pale);
-  color: var(--color-purple);
+  background: var(--color-light-lavender);
+  color: var(--color-royal-purple);
+}
+
+.site-header nav .nav-placeholder {
+  display: inline-flex;
+  height: 88px;
+  align-items: center;
+  padding-inline: var(--layout-gutter);
+  color: var(--color-royal-purple);
+  opacity: 0.65;
 }
 
 .site-header nav img {
@@ -107,6 +148,12 @@ button {
   width: 24px;
   height: 24px;
   object-fit: contain;
+}
+
+.game-cover {
+  display: block;
+  width: 100%;
+  object-fit: cover;
 }
 
 .page-header nav button {
@@ -125,29 +172,47 @@ button {
 main {
   min-height: calc(100vh - 104px);
   padding: var(--layout-gutter);
-  background: var(--color-lavender-pale);
+  background: var(--color-light-lavender);
 }
 
 .page-header h1 {
   margin: 0;
   font-size: 2.5rem;
+  font-family: var(--font-title);
+}
+
+h2,
+h3 {
+  font-family: var(--font-heading);
 }
 
 @media (width <= 700px) {
   body {
     margin: 4px;
+    margin-inline: 0;
   }
 
   .site-header {
+    flex-wrap: wrap;
     padding-inline: var(--layout-gutter-mobile);
   }
 
+  .page-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
   .site-header nav {
-    gap: 8px;
+    flex: 1 0 100%;
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
     font-size: 0.85rem;
   }
 
-  .site-header nav a {
+  .site-header nav a,
+  .site-header nav .nav-placeholder {
+    height: 56px;
     padding-inline: var(--layout-gutter-mobile);
   }
 
@@ -157,5 +222,12 @@ main {
 
   main {
     padding: var(--layout-gutter-mobile);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand:hover::after,
+  .brand:focus-visible::after {
+    animation: none;
   }
 }
