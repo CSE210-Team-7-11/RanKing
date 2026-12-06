@@ -4,27 +4,41 @@
 }
 
 .page-header button {
-  border-color: var(--color-purple);
-  color: var(--color-purple);
+  border-color: var(--color-royal-purple);
+  color: var(--color-royal-purple);
 }
 
 .profile-summary {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 16px;
+  column-gap: 16px;
 }
 
 .profile-summary h2 {
   margin: 0;
+  align-self: end;
+}
+
+.profile-summary p {
+  margin: 4px 0 0;
+  align-self: start;
+}
+
+.guest-actions button {
+  margin-right: 8px;
+  border-color: var(--color-royal-purple);
+  color: var(--color-royal-purple);
 }
 
 .avatar {
+  grid-row: span 2;
   width: 64px;
   height: 64px;
   border-radius: 50%;
 }
 
-@media (width <= 700px) {
+@media (width <=700px) {
   .page-header {
     align-items: flex-start;
     flex-wrap: wrap;
