@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { comparators } from '../../src/server/games.ts';
 import { rankingRegistration } from '../../src/shared/account-auth.ts';
 import { createApiHandler } from '../../src/server/routes.ts';
 import { startServer } from '../../src/server/server.ts';
 import { SqliteScoreStorage } from '../../src/server/storage/sqlite.ts';
-import type { NewScore } from '../../src/shared/scores.ts';
+import type { LeaderboardResponse, NewScore } from '../../src/shared/scores.ts';
 
 const registration = rankingRegistration('https://ranking.example');
 const aliceDid = 'did:web:alice.example' as const;
@@ -212,4 +213,36 @@ test('the demo can fetch a page of users and the Sudoku game record', async t =>
   const health = await fetch(`${url}/api/health`);
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: 'ok' });
+});
+
+test('the leaderboard ranks each player by their best submitted solve time', async t => {
+  const storage = new SqliteScoreStorage(':memory:', comparators);
+  t.after(() => storage.close());
+  storage.seedGame({ id: 'sudoku', uri: '/sudoku.html' });
+
+  const bobDid = 'did:web:bob.example' as const;
+  await storage.findOrCreateUserByDid(aliceDid, { username: 'Alice', profilePicture: null });
+  await storage.findOrCreateUserByDid(bobDid, { username: 'Bob', profilePicture: null });
+
+  // Each submission completes before the next player takes a turn.
+  let signedInAs: typeof aliceDid | typeof bobDid = aliceDid;
+  const handler = createApiHandler(storage, registration, async () => signedInAs);
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, handler);
+  try {
+    for (const [player, value] of [[aliceDid, 120], [bobDid, 115], [aliceDid, 110]] as const) {
+      signedInAs = player;
+      const response = await submit(app.url, { gameInfo: submission.gameInfo, value });
+      assert.equal(response.status, 201);
+      await response.json();
+    }
+    const board = await fetch(`${app.url}${scorePath}?gameInfo=${submission.gameInfo}&start=0&end=10`);
+    assert.equal(board.status, 200);
+    const rows = await board.json() as LeaderboardResponse;
+    assert.deepEqual(rows.map(({ user, value }) => [user.username, value]), [
+      ['Alice', 110],
+      ['Bob', 115],
+    ]);
+  } finally {
+    await app.close();
+  }
 });
