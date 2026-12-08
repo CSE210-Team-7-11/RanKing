@@ -33,6 +33,32 @@ h2 {
   color: var(--color-royal-purple);
 }
 
+.page-header .scope-toggle {
+  gap: 0;
+  padding: 0.125rem;
+  border: 0.0625rem solid var(--color-royal-purple);
+  border-radius: 999rem;
+  background: var(--color-lavender);
+}
+
+.scope-toggle button {
+  display: flex;
+  padding: 0.25rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.scope-toggle button[aria-pressed="true"] {
+  background: var(--color-royal-purple);
+}
+
+.scope-toggle img {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .leaderboard {
   width: 100%;
   border-collapse: separate;

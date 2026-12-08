@@ -13,7 +13,8 @@
     <header class="site-header">
         <a class="brand" href="landing.html"><img src="assets\logo-black.svg" alt="RanKing Logo"></a>
         <nav aria-label="Main navigation">
-            <a href="leaderboard.html" aria-current="page"><img src=".\assets\icons\crown-purple.svg" alt="leaderboard"></a>
+            <a href="leaderboard.html" aria-current="page"><img src=".\assets\icons\crown-purple.svg"
+                    alt="leaderboard"></a>
             <a href="library.html"><img src=".\assets\icons\list-lavender.svg" alt="Library"></a>
             <a href="store.html"><img src=".\assets\icons\store-lavender.svg" alt="store"></a>
             <a href="profile.html"><img src=".\assets\icons\card-lavender.svg" alt="profile"></a>
@@ -28,6 +29,12 @@
                 </select>
                 <a class="store-link" href="store.html">View in store</a>
             </form>
+            <nav class="scope-toggle" aria-label="Leaderboard scope">
+                <button type="button" aria-pressed="true" data-scope="global"><img
+                        src=".\assets\icons\globe-lavender.svg" alt="Global"></button>
+                <button type="button" aria-pressed="false" data-scope="friends"><img
+                        src=".\assets\icons\friend-purple.svg" alt="Friends"></button>
+            </nav>
         </header>
 
         <section aria-label="Sudoku leaderboard">
@@ -39,7 +46,7 @@
                         <th>Time</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-scope="global">
                     <tr class="rank-first">
                         <td>1</td>
                         <td><img class="avatar" src="assets/account.png" alt="">alice</td>
@@ -59,6 +66,18 @@
                         <td>4</td>
                         <td><img class="avatar" src="assets/account.png" alt="">_xXAsteroidDestroyerXx_</td>
                         <td><time>>00:24:58</time></td>
+                    </tr>
+                </tbody>
+                <tbody data-scope="friends" hidden>
+                    <tr>
+                        <td>1</td>
+                        <td><img class="avatar" src="assets/account.png" alt="">bob</td>
+                        <td><time>00:07:37</time></td>
+                    </tr>
+                    <tr aria-current="true">
+                        <td>2</td>
+                        <td><img class="avatar" src="assets/account.png" alt="">charlie</td>
+                        <td><time>00:10:08</time></td>
                     </tr>
                 </tbody>
             </table>
