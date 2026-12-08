@@ -1,0 +1,14 @@
+.landing p {
+  max-width: 50rem;
+  margin: 0 auto 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.landing p:first-child {
+  margin-top: 2.5rem;
+}
+
+.landing a {
+  overflow-wrap: anywhere;
+}
