@@ -17,8 +17,12 @@
 
 body[data-layout="grid"] .store-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
+}
+
+.store-list > li {
+  min-width: 0;
 }
 
 .store-game {
@@ -114,5 +118,27 @@ body[data-layout="grid"] .game-cover {
 
   .game-cover {
     min-height: 180px;
+  }
+}
+
+@media (width <= 650px) {
+  body[data-layout="grid"] .store-game {
+    padding: 12px;
+  }
+
+  body[data-layout="grid"] .game-tags {
+    flex-wrap: wrap;
+  }
+}
+
+@media (width <= 520px) {
+  body[data-layout="grid"] .store-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 360px) {
+  body[data-layout="grid"] .store-list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

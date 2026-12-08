@@ -28,9 +28,10 @@
                 <label for="game-search">Search games</label>
                 <input id="game-search" type="search" placeholder="Search games">
             </form>
-            <nav aria-label="Layout options">
-                <button type="button" data-layout-toggle="list"><img src="assets/list_lavender.svg" data-active="assets/list_purple.svg" data-inactive="assets/list_lavender.svg" alt="">List</button>
-                <button type="button" data-layout-toggle="grid" aria-pressed="true"><img src="assets/card_purple.svg" data-active="assets/card_purple.svg" data-inactive="assets/card_lavender.svg" alt="">Grid</button>
+            <nav class="layout-toggle" aria-label="Layout options">
+                <span class="layout-toggle-indicator" aria-hidden="true"></span>
+                <button type="button" data-layout-toggle="list" aria-label="List view" aria-pressed="false"><img src="assets/list_purple.svg" data-active="assets/list_lavender.svg" data-inactive="assets/list_purple.svg" alt=""></button>
+                <button type="button" data-layout-toggle="grid" aria-label="Grid view" aria-pressed="true"><img src="assets/card_lavender.svg" data-active="assets/card_lavender.svg" data-inactive="assets/card_purple.svg" alt=""></button>
             </nav>
         </header>
 

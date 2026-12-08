@@ -130,7 +130,6 @@ button {
 }
 
 .site-header nav a[aria-current="page"] {
-  background: var(--color-light-lavender);
   color: var(--color-royal-purple);
 }
 
@@ -167,6 +166,65 @@ button {
   width: 20px;
   height: 20px;
   object-fit: contain;
+}
+
+.site-header nav a[aria-current="page"] img {
+  width: 3rem;
+  height: 3rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-light-lavender);
+}
+
+.page-header nav.layout-toggle {
+  position: relative;
+  flex: 0 0 5rem;
+  gap: 0;
+  width: 5rem;
+  height: 2.75rem;
+  padding: 0.1875rem;
+  border: 0.0625rem solid var(--color-royal-purple);
+  border-radius: 999px;
+  background: var(--color-lavender);
+}
+
+.layout-toggle-indicator {
+  position: absolute;
+  inset-block: 0.25rem;
+  left: 0.1875rem;
+  width: calc(50% - 0.1875rem);
+  border-radius: 999px;
+  background: var(--color-royal-purple);
+  pointer-events: none;
+  transition: transform 180ms ease;
+}
+
+body[data-layout="grid"] .layout-toggle-indicator {
+  transform: translateX(100%);
+}
+
+.page-header nav.layout-toggle button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1 1 50%;
+  align-self: stretch;
+  min-width: 0;
+  place-items: center;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.page-header nav.layout-toggle button img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.page-header nav.layout-toggle button:focus-visible {
+  outline: 0.125rem solid var(--color-monastery-black);
+  outline-offset: -0.125rem;
 }
 
 main {
@@ -229,5 +287,9 @@ h3 {
   .brand:hover::after,
   .brand:focus-visible::after {
     animation: none;
+  }
+
+  .layout-toggle-indicator {
+    transition: none;
   }
 }
