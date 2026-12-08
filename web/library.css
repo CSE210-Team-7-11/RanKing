@@ -1,0 +1,143 @@
+.page-header {
+  margin-bottom: 32px;
+}
+
+h2 {
+  margin-bottom: 16px;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-grid > li {
+  min-width: 0;
+}
+
+body[data-layout="list"] .game-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-layout="list"] .game-grid > li {
+  width: 100%;
+}
+
+.game-card {
+  height: 100%;
+  padding: 12px;
+  border: 2px solid var(--color-cobblestone-gray);
+  border-radius: 12px;
+  background: var(--color-light-lavender);
+}
+
+body[data-layout="list"] .game-card {
+  display: grid;
+  grid-template:
+    "image title play" auto
+    "image creator play" auto
+    / 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.game-card-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 12px;
+  border-radius: 8px;
+}
+
+body[data-layout="list"] .game-card-media {
+  display: contents;
+}
+
+.game-cover {
+  height: 100%;
+}
+
+body[data-layout="list"] .game-cover {
+  grid-area: image;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+}
+
+.game-card h3,
+.game-card p {
+  margin: 0 0 8px;
+}
+
+.game-card h3 {
+  grid-area: title;
+}
+
+.game-card p {
+  grid-area: creator;
+  color: var(--color-monastery-black);
+}
+
+.game-card-play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  border-color: var(--color-royal-purple);
+  background: var(--color-royal-purple);
+  color: var(--color-lemon-yellow);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+body[data-layout="list"] .game-card-play {
+  position: static;
+  grid-area: play;
+  opacity: 1;
+  transform: none;
+}
+
+.game-card:hover .game-card-play,
+.game-card:focus-within .game-card-play {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (width <= 520px) {
+  .game-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (width <= 360px) {
+  .game-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (hover: hover) {
+  body[data-layout="list"] .game-card-play {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .game-card-play {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card-play {
+    transition: none;
+  }
+}

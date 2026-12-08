@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store | RanKing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Protest+Strike&family=PT+Sans+Caption&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./global.css">
+    <link rel="stylesheet" href="./store.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="library.html"><img src="assets/logo_black.svg" alt="RanKing"></a>
+        <nav aria-label="Main navigation">
+            <a href="leaderboard.html"><img src="assets/globe_lavender.svg" alt="Leaderboard"></a>
+            <a href="library.html"><img src="assets/library_lavender.svg" alt="Library"></a>
+            <a href="store.html" aria-current="page"><img src="assets/store_purple.svg" alt="Store"></a>
+            <a href="profile.html"><img src="assets/friend_lavender.svg" alt="Profile"></a>
+        </nav>
+    </header>
+
+    <main>
+        <header class="page-header">
+            <h1>Store</h1>
+            <form role="search">
+                <label for="game-search">Search games</label>
+                <input id="game-search" type="search" placeholder="Search games">
+            </form>
+            <nav class="layout-toggle" aria-label="Layout options">
+                <span class="layout-toggle-indicator" aria-hidden="true"></span>
+                <button type="button" data-layout-toggle="list" aria-label="List view" aria-pressed="false"><img src="assets/list_purple.svg" data-active="assets/list_lavender.svg" data-inactive="assets/list_purple.svg" alt=""></button>
+                <button type="button" data-layout-toggle="grid" aria-label="Grid view" aria-pressed="true"><img src="assets/card_lavender.svg" data-active="assets/card_lavender.svg" data-inactive="assets/card_purple.svg" alt=""></button>
+            </nav>
+        </header>
+
+        <section aria-label="Store games">
+            <ul class="store-list">
+                <li>
+                    <article class="store-game">
+                        <img class="game-cover" src="assets/game-placeholder.svg" alt="Placeholder cover for Game title">
+                        <section class="game-details" aria-labelledby="game-title">
+                            <header>
+                                <h2 id="game-title">Game title</h2>
+                                <button type="button" aria-label="Add game to library" data-add-to-library>+</button>
+                            </header>
+                            <p>A short description of the game.</p>
+                            <ul class="game-tags">
+                                <li>Tag</li>
+                                <li>Tag</li>
+                                <li>Tag</li>
+                            </ul>
+                        </section>
+                        <section class="game-reviews" aria-labelledby="reviews-heading">
+                            <h3 id="reviews-heading">Reviews</h3>
+                            <p>Player reviews will appear here.</p>
+                        </section>
+                    </article>
+                </li>
+            </ul>
+            <template id="store-game-template">
+                <li>
+                    <article class="store-game">
+                        <img class="game-cover" src="assets/game-placeholder.svg" alt="" data-game-cover>
+                        <section class="game-details">
+                            <header>
+                                <h2 data-game-title>Game title</h2>
+                                <button type="button" aria-label="Add game to library" data-add-to-library>+</button>
+                            </header>
+                            <p data-game-description>A short description of the game.</p>
+                            <ul class="game-tags">
+                                <li>Tag</li>
+                                <li>Tag</li>
+                                <li>Tag</li>
+                            </ul>
+                        </section>
+                        <section class="game-reviews">
+                            <h3>Reviews</h3>
+                            <p>Player reviews will appear here.</p>
+                        </section>
+                    </article>
+                </li>
+            </template>
+        </section>
+    </main>
+    <script type="module" src="./layout-toggle.ts"></script>
+</body>
+</html>
