@@ -9,7 +9,15 @@
 <body>
     <main>
         <h1>Sudoku</h1>
+        <p class="timer-label">Time: <output id="timer" aria-label="Elapsed time">00:00</output></p>
         <div id="board" role="grid" aria-label="Sudoku board"></div>
+        <div id="number-pad" class="number-pad" role="group" aria-label="Number keypad"></div>
+        <div class="tools" aria-label="Assistive tools">
+            <button id="note-mode" type="button" aria-pressed="false">Notes: off</button>
+            <button id="erase" type="button">Erase</button>
+            <button id="undo" type="button" disabled>Undo</button>
+            <button id="hint" type="button">Hint (3 left)</button>
+        </div>
         <p id="status" role="status"></p>
         <div class="actions">
             <button id="new-game" type="button">New puzzle</button>
