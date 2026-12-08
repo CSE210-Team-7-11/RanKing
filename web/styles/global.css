@@ -6,8 +6,18 @@
     --color-royal-purple: #661eaa;
     --color-cobblestone-gray: #a8a8a8;
     --color-monestary-black: #262626;
+    --gradient-shine: linear-gradient(
+        -76deg, var(--color-royal-gold) 0,
+        var(--color-lemon-yellow) 29%,
+        var(--color-royal-gold) 72% 100%
+    );
+    --color-bsky: #1185fe;
+    --font-title: "Bowlby One SC", sans-serif;
+    --font-heading: "Protest Strike", sans-serif;
+    --font-body: "PT Sans Caption", sans-serif;
     --layout-gutter: 1.25rem;
     --layout-gutter-mobile: 0.75rem;
     --control-padding-block: 0.5rem;
     --control-padding-inline: 0.875rem;
+    --control-border-radius-
 }
