@@ -8,6 +8,8 @@
 
 The live app runs `main`. Promotion from `develop` is manual and must pass the required CI checks; deployment from `main` is automatic.
 
+Set `APP_ORIGIN` to the site's public HTTPS origin when running the server with `NODE_ENV=production`. Forward `/api` on that origin to the ranking server so account providers can fetch `/api/v1/oauth-client-metadata.json` during sign-in.
+
 Accepted results and score revocations must survive deployments and restarts. Validation uses the game's rules associated with the issued run, including when a game has since been updated.
 
 ## Shared test environment
