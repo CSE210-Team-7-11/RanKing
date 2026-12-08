@@ -34,29 +34,61 @@ h2 {
 }
 
 .page-header .scope-toggle {
+  display: flex;
   gap: 0;
   padding: 0.125rem;
   border: 0.0625rem solid var(--color-royal-purple);
   border-radius: 999rem;
   background: var(--color-lavender);
+  cursor: pointer;
 }
 
-.scope-toggle button {
+.scope-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scope-option {
   display: flex;
   padding: 0.25rem;
-  border: none;
   border-radius: 50%;
-  background: transparent;
-}
-
-.scope-toggle button[aria-pressed="true"] {
-  background: var(--color-royal-purple);
 }
 
 .scope-toggle img {
   display: block;
   width: 1.25rem;
   height: 1.25rem;
+}
+
+.scope-toggle .icon-selected {
+  display: none;
+}
+
+/* Unchecked = Global selected, checked = Friends selected */
+.scope-toggle:has(input:not(:checked)) .scope-global,
+.scope-toggle:has(input:checked) .scope-friends {
+  background: var(--color-royal-purple);
+}
+
+.scope-toggle:has(input:not(:checked)) .scope-global .icon-selected,
+.scope-toggle:has(input:checked) .scope-friends .icon-selected {
+  display: block;
+}
+
+.scope-toggle:has(input:not(:checked)) .scope-global .icon-unselected,
+.scope-toggle:has(input:checked) .scope-friends .icon-unselected {
+  display: none;
+}
+
+.scope-toggle:has(input:focus-visible) {
+  outline: 0.125rem solid var(--color-royal-purple);
+  outline-offset: 0.125rem;
+}
+
+main:has(#friends-toggle:checked) .leaderboard tbody.global-scores,
+main:has(#friends-toggle:not(:checked)) .leaderboard tbody.friend-scores {
+  display: none;
 }
 
 .leaderboard {
@@ -101,7 +133,7 @@ h2 {
   object-fit: cover;
 }
 
-.leaderboard tbody tr.rank-first {
+.leaderboard tbody tr:first-child {
   background: linear-gradient(90deg,
       var(--color-royal-gold) 25%,
       var(--color-lemon-yellow) 50%,
@@ -109,11 +141,11 @@ h2 {
   color: var(--color-monestary-black);
 }
 
-.leaderboard tbody tr.rank-first td {
+.leaderboard tbody tr:first-child td {
   background: transparent;
 }
 
-.leaderboard tbody tr:not(.rank-first) td {
+.leaderboard tbody tr:not(:first-child) td {
   background: transparent;
   border-block: 0.0625rem solid var(--color-lavender);
 }
@@ -123,11 +155,11 @@ h2 {
   color: var(--color-lemon-yellow);
 }
 
-.leaderboard tbody tr:not(.rank-first) td:first-child {
+.leaderboard tbody tr:not(:first-child) td:first-child {
   border-left: 0.0625rem solid var(--color-cobblestone-gray);
 }
 
-.leaderboard tbody tr:not(.rank-first) td:last-child {
+.leaderboard tbody tr:not(:first-child) td:last-child {
   border-right: 0.0625rem solid var(--color-cobblestone-gray);
 }
 

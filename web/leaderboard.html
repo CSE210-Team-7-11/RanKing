@@ -29,12 +29,17 @@
                 </select>
                 <a class="store-link" href="store.html">View in store</a>
             </form>
-            <nav class="scope-toggle" aria-label="Leaderboard scope">
-                <button type="button" aria-pressed="true" data-scope="global"><img
-                        src=".\assets\icons\globe-lavender.svg" alt="Global"></button>
-                <button type="button" aria-pressed="false" data-scope="friends"><img
-                        src=".\assets\icons\friend-purple.svg" alt="Friends"></button>
-            </nav>
+            <label class="scope-toggle">
+                <input type="checkbox" id="friends-toggle" role="switch" aria-label="Show friends' scores only">
+                <span class="scope-option scope-global">
+                    <img class="icon-unselected" src=".\assets\icons\globe-purple.svg" alt="">
+                    <img class="icon-selected" src=".\assets\icons\globe-lavender.svg" alt="">
+                </span>
+                <span class="scope-option scope-friends">
+                    <img class="icon-unselected" src=".\assets\icons\friend-purple.svg" alt="">
+                    <img class="icon-selected" src=".\assets\icons\friend-lavender.svg" alt="">
+                </span>
+            </label>
         </header>
 
         <section aria-label="Sudoku leaderboard">
@@ -46,8 +51,8 @@
                         <th>Time</th>
                     </tr>
                 </thead>
-                <tbody data-scope="global">
-                    <tr class="rank-first">
+                <tbody class="global-scores">
+                    <tr>
                         <td>1</td>
                         <td><img class="avatar" src="assets/account.png" alt="">alice</td>
                         <td><time>00:05:00</time></td>
@@ -68,7 +73,7 @@
                         <td><time>00:24:58</time></td>
                     </tr>
                 </tbody>
-                <tbody data-scope="friends" hidden>
+                <tbody class="friend-scores">
                     <tr>
                         <td>1</td>
                         <td><img class="avatar" src="assets/account.png" alt="">bob</td>
