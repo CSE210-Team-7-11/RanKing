@@ -8,6 +8,12 @@ h2 {
 }
 
 .leaderboard-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.leaderboard-filters select {
   padding: var(--control-padding-block) var(--control-padding-inline);
   border: none;
   border-radius: 8px;
@@ -18,15 +24,6 @@ h2 {
 
 .leaderboard-filters select:focus {
   outline: 2px solid var(--color-royal-purple);
-}
-
-.leaderboard-filters select {
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--color-royal-purple);
-  border-radius: 8px;
-  background: var(--color-lavender);
-  color: inherit;
-  font: inherit;
 }
 
 .store-link {
