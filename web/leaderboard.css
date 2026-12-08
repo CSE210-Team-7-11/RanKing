@@ -88,17 +88,17 @@ h2 {
   border-block: 1px solid var(--color-cobblestone-gray);
 }
 
+.leaderboard tbody tr[aria-current="true"] td {
+  background: var(--color-royal-purple);
+  color: var(--color-lemon-yellow);
+}
+
 .leaderboard tbody tr:not(.rank-first) td:first-child {
   border-left: 1px solid var(--color-cobblestone-gray);
 }
 
 .leaderboard tbody tr:not(.rank-first) td:last-child {
   border-right: 1px solid var(--color-cobblestone-gray);
-}
-
-.leaderboard tbody tr[aria-current="true"] td {
-  background: var(--color-royal-purple);
-  color: var(--color-lemon-yellow);
 }
 
 .pagination {
