@@ -46,6 +46,15 @@ const schema = `
     user_id INTEGER NOT NULL UNIQUE REFERENCES users (id)
   ) STRICT;
 
+  CREATE TABLE IF NOT EXISTS friendships (
+    lower_user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    higher_user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    PRIMARY KEY (lower_user_id, higher_user_id),
+    CHECK (lower_user_id < higher_user_id)
+  ) STRICT;
+
+  CREATE INDEX IF NOT EXISTS friendships_by_higher_user ON friendships (higher_user_id, lower_user_id);
+
   CREATE TABLE IF NOT EXISTS scores (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users (id),
@@ -69,6 +78,7 @@ export class SqliteScoreStorage implements ScoreStorage {
   readonly #selectAtAccount: StatementSync;
   readonly #insertAtAccount: StatementSync;
   readonly #selectUsers: StatementSync;
+  readonly #selectFriends: StatementSync;
   readonly #insertScore: StatementSync;
   readonly #selectScore: StatementSync;
   readonly #selectAttemptsForLeaderboard: StatementSync;
@@ -97,6 +107,16 @@ export class SqliteScoreStorage implements ScoreStorage {
     this.#selectUsers = this.#database.prepare(
       'SELECT id, username, profile_picture AS profilePicture FROM users ORDER BY id LIMIT ? OFFSET ?',
     );
+    this.#selectFriends = this.#database.prepare(`
+      SELECT id, username, profile_picture AS profilePicture
+      FROM users
+      WHERE id IN (
+        SELECT higher_user_id FROM friendships WHERE lower_user_id = ?
+        UNION ALL
+        SELECT lower_user_id FROM friendships WHERE higher_user_id = ?
+      )
+      ORDER BY id LIMIT ? OFFSET ?
+    `);
     this.#insertScore = this.#database.prepare(`
       INSERT INTO scores (user_id, type, value, submitted_at, game_id, game_info)
       VALUES (?, ?, ?, ?, ?, ?) RETURNING id
@@ -138,6 +158,18 @@ export class SqliteScoreStorage implements ScoreStorage {
       INSERT INTO users (username)
       SELECT ? WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = ?)
     `).run(username, username);
+  }
+
+  /**
+   * Seed an accepted friendship between two existing players
+   * @param userId - First player ID
+   * @param friendId - Second player ID
+   */
+  seedFriendship(userId: User['id'], friendId: User['id']): void {
+    this.#database.prepare(`
+      INSERT INTO friendships (lower_user_id, higher_user_id)
+      VALUES (?, ?) ON CONFLICT (lower_user_id, higher_user_id) DO NOTHING
+    `).run(Math.min(userId, friendId), Math.max(userId, friendId));
   }
 
   /** {@inheritDoc ScoreStorage.createUser} */
@@ -188,6 +220,12 @@ export class SqliteScoreStorage implements ScoreStorage {
   /** {@inheritDoc ScoreStorage.listUsers} */
   async listUsers({ start, end }: PaginationQuery): Promise<User[]> {
     const rows = this.#selectUsers.all(Math.max(end - start, 0), start) as UserRow[];
+    return rows.map(row => ({ ...row }));
+  }
+
+  /** {@inheritDoc ScoreStorage.listFriends} */
+  async listFriends(userId: User['id'], { start, end }: PaginationQuery): Promise<User[]> {
+    const rows = this.#selectFriends.all(userId, userId, Math.max(end - start, 0), start) as UserRow[];
     return rows.map(row => ({ ...row }));
   }
 

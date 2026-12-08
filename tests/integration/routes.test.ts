@@ -32,6 +32,7 @@ async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {
     saveScore: async () => assert.fail('Unexpected saveScore call'),
     getLeaderboard: async () => assert.fail('Unexpected getLeaderboard call'),
     listUsers: async () => assert.fail('Unexpected listUsers call'),
+    listFriends: async () => assert.fail('Unexpected listFriends call'),
     ...overrides,
   };
   const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration, async () => aliceDid));

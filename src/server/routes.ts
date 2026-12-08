@@ -9,7 +9,11 @@ import type { NewScore, ScoreStorage } from './storage/types.ts';
 const scorePath = /^\/api\/v1\/scores\/([^/]+)\/([^/]+)$/;
 const gamePath = /^\/api\/v1\/games\/([^/]+)$/;
 /** Storage operations used by the HTTP routes */
-type ApiStorage = Pick<ScoreStorage, 'getGame' | 'getUser' | 'findOrCreateUserByDid' | 'getUserIdByDid' | 'listUsers' | 'getScore' | 'saveScore' | 'getLeaderboard'>;
+type ApiStorage = Pick<
+  ScoreStorage,
+  'getGame' | 'getUser' | 'findOrCreateUserByDid' | 'getUserIdByDid' |
+  'listUsers' | 'listFriends' | 'getScore' | 'saveScore' | 'getLeaderboard'
+>;
 
 /**
  * Decode an identifier from one URL path segment
@@ -114,6 +118,13 @@ export function createApiHandler(
       const id = await storage.getUserIdByDid(await authenticate(request));
       if (id === null) return { status: 404, value: { error: 'No player registered for this account' } };
       return { status: 200, value: await storage.getUser(id) };
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/v1/users/me/friends') {
+      const id = await storage.getUserIdByDid(await authenticate(request));
+      if (id === null) return { status: 404, value: { error: 'No player registered for this account' } };
+      const page = parsePagination(url.searchParams);
+      return page === null ? invalidPage : { status: 200, value: await storage.listFriends(id, page) };
     }
 
     const player = /^\/api\/v1\/users\/(\d+)$/.exec(url.pathname);

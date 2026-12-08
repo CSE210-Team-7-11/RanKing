@@ -72,6 +72,14 @@ export interface ScoreStorage {
   listUsers(page: PaginationQuery): Promise<User[]>;
 
   /**
+   * List a player's accepted friends in ascending player ID order
+   * @param userId - ID of the signed-in player
+   * @param page - Zero-based start (inclusive) and end (exclusive)
+   * @returns Friend profiles in that range, or an empty array if there are none
+   */
+  listFriends(userId: User['id'], page: PaginationQuery): Promise<User[]>;
+
+  /**
    * Save an attempt alongside any earlier attempts
    *
    * @param score - Attempt with its submission timestamp and game information

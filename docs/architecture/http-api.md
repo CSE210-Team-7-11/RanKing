@@ -12,6 +12,7 @@ The frontend submits scores and retrieves standings through the HTTP API. The AP
 | `/scores[/<gid>]` | Yes | - | - | - | - |
 | `/scores/<gid>/<type>` | Yes | Yes | - | - | Yes |
 | `/users[/<id>]` | Yes | Yes | - | Yes | Yes |
+| `/users/me/friends` | Yes | - | - | - | - |
 | `/users/<id>/<gid>` | Yes | Yes | - | - | Yes |
 | `/users/<id>/<gid>/<type>` | Yes | - | - | - | Yes |
 | `/games[/<gid>]` | Yes | Yes | - | - | Yes |
@@ -131,6 +132,13 @@ Creates a player profile for the signed-in AT account. If the player signs up ag
 - Response: `200 OK` with [User](../../src/shared/scores.ts).
 
 Looks up the player's profile by AT account. If the player hasn't signed up, the server returns `404 Not Found`.
+
+### `GET /api/v1/users/me/friends`
+
+- Query: [PaginationQuery](../../src/shared/pagination.ts).
+- Response: `200 OK` with [UserListResponse](../../src/shared/http-api.ts).
+
+Returns the signed-in player's accepted RanKing friends in ascending player ID order. The required `start` and `end` indices use the same inclusive start and exclusive end as the user list. An empty page returns `[]`. If the account has no player profile, the server returns `404 Not Found`.
 
 ### `GET /api/v1/users/<id>`
 
