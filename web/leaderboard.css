@@ -8,9 +8,16 @@ h2 {
 }
 
 .leaderboard-filters {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border: none;
+  border-radius: 8px;
+  background: var(--color-lavender);
+  color: inherit;
+  font: inherit;
+}
+
+.leaderboard-filters select:focus {
+  outline: 2px solid var(--color-royal-purple);
 }
 
 .leaderboard-filters select {
@@ -85,7 +92,7 @@ h2 {
 
 .leaderboard tbody tr:not(.rank-first) td {
   background: transparent;
-  border-block: 1px solid var(--color-cobblestone-gray);
+  border-block: 1px solid var(--color-lavender);
 }
 
 .leaderboard tbody tr[aria-current="true"] td {
