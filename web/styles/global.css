@@ -1,0 +1,13 @@
+:root {
+    --color-lemon-yellow: #faebab;
+    --color-royal-gold: #f3ce2c;
+    --color-light-lavender: #e7d8f5;
+    --color-lavender: #c49de7;
+    --color-royal-purple: #661eaa;
+    --color-cobblestone-gray: #a8a8a8;
+    --color-monestary-black: #262626;
+    --layout-gutter: 1.25rem;
+    --layout-gutter-mobile: 0.75rem;
+    --control-padding-block: 0.5rem;
+    --control-padding-inline: 0.875rem;
+}
