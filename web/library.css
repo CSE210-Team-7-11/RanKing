@@ -1,5 +1,6 @@
 .page-header {
-  margin-bottom: 32px;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
 }
 
 h2 {
@@ -9,7 +10,7 @@ h2 {
 .game-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 1.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -30,9 +31,9 @@ body[data-layout="list"] .game-grid > li {
 
 .game-card {
   height: 100%;
-  padding: 12px;
-  border: 2px solid var(--color-cobblestone-gray);
-  border-radius: 12px;
+  padding: 0.75rem;
+  border: 0.125rem solid var(--color-cobblestone-gray);
+  border-radius: 0.75rem;
   background: var(--color-light-lavender);
 }
 
@@ -43,15 +44,15 @@ body[data-layout="list"] .game-card {
     "image creator play" auto
     / 48px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0 12px;
+  gap: 0 0.75rem;
 }
 
 .game-card-media {
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  margin-bottom: 12px;
-  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  border-radius: 0.5rem;
 }
 
 body[data-layout="list"] .game-card-media {
@@ -71,7 +72,7 @@ body[data-layout="list"] .game-cover {
 
 .game-card h3,
 .game-card p {
-  margin: 0 0 8px;
+  margin: 0 0 0.5rem;
 }
 
 .game-card h3 {
@@ -85,9 +86,13 @@ body[data-layout="list"] .game-cover {
 
 .game-card-play {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
-  border-color: var(--color-royal-purple);
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border: 1px solid var(--color-royal-purple);
+  border-radius: 8px;
   background: var(--color-royal-purple);
   color: var(--color-lemon-yellow);
   opacity: 0;
@@ -95,6 +100,11 @@ body[data-layout="list"] .game-cover {
   transition:
     opacity 160ms ease,
     transform 160ms ease;
+}
+
+.game-card-play:hover,
+.game-card-play:focus-visible {
+  color: var(--color-lemon-yellow);
 }
 
 body[data-layout="list"] .game-card-play {
@@ -110,22 +120,24 @@ body[data-layout="list"] .game-card-play {
   transform: translateY(0);
 }
 
+.library-status:empty {
+  display: none;
+}
+
+.library-status:not(:empty) {
+  margin-block: 0 1rem;
+}
+
 @media (width <= 520px) {
   .game-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 0.75rem;
   }
 }
 
 @media (width <= 360px) {
   .game-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (hover: hover) {
-  body[data-layout="list"] .game-card-play {
-    opacity: 1;
   }
 }
 
