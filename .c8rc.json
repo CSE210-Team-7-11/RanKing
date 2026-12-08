@@ -1,0 +1,17 @@
+{
+  "all": true,
+  "include": [
+    "src/server/**/*.ts"
+  ],
+  "extension": [
+    ".ts"
+  ],
+  "reporter": [
+    "text",
+    "html",
+    "lcov",
+    "json-summary"
+  ],
+  "reports-dir": "coverage",
+  "check-coverage": false
+}
