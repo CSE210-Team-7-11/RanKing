@@ -6,6 +6,9 @@
   --color-royal-purple: #661eaa;
   --color-cobblestone-gray: #a8a8a8;
   --color-monestary-black: #262626;
+  --font-title: "Bowlby One SC", sans-serif;
+  --font-heading: "Protest Strike", sans-serif;
+  --font-body: "PT Sans Caption", sans-serif;
   --layout-gutter: 1.25rem;
   --layout-gutter-mobile: 0.75rem;
   --control-padding-block: 0.5rem;
@@ -18,7 +21,7 @@
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -116,6 +119,7 @@ main {
 
 .page-header h1 {
   margin: 0;
+  font-family: var(--font-heading), sans-serif;
   font-size: 2.5rem;
 }
 

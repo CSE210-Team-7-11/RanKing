@@ -58,6 +58,7 @@
 }
 
 .scores-header h2 {
+  font-family: var(--font-heading), sans-serif;
   margin: 0;
 }
 
