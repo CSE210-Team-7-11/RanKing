@@ -160,7 +160,7 @@ main:has(#friends-toggle:not(:checked)) .leaderboard tbody.friend-scores {
 }
 
 .leaderboard tbody tr:not(:first-child) td:last-child {
-  border-right: 0.0625rem solid var(--color-cobblestone-gray);
+  border-right: 0.0625rem solid var(--color-lavender);
 }
 
 .pagination {
