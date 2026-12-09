@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile | RanKing</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo-icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Protest+Strike&family=PT+Sans+Caption&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles/global.css">
+    <link rel="stylesheet" href="./styles/profile.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <a class="brand" href="landing.html"><img src="assets/logo-black.svg" alt="RanKing Logo"></a>
+        <nav aria-label="Main navigation">
+            <a href="leaderboard.html"><img src="./assets/icons/crown-lavender.svg" alt="leaderboard"></a>
+            <a href="library.html"><img src="./assets/icons/library-lavender.svg" alt="Library"></a>
+            <a href="store.html"><img src="./assets/icons/store-lavender.svg" alt="store"></a>
+            <a href="profile.html" aria-current="page"><img src="./assets/knight.svg" alt="profile"></a>
+        </nav>
+    </header>
+
+    <main>
+        <header class="page-header">
+            <h1>Profile</h1>
+        </header>
+
+        <section class="profile-summary" aria-labelledby="profile-name">
+            <span class="avatar" aria-hidden="true"></span>
+            <h2 id="profile-name">Charlie</h2>
+            <p class="profile-description">Profile Description goes here</p>
+            <p class="guest-actions" hidden>
+                <button type="button">Log in</button>
+                <button type="button">Create account</button>
+            </p>
+            <p class="account-actions">
+                <button type="button" id="log-out">Log out</button>
+            </p>
+        </section>
+
+        <section class="scores" aria-labelledby="scores-heading">
+            <header class="scores-header">
+                <h2 id="scores-heading">Your Scores</h2>
+                <select id="score-filter" name="game" aria-label="Filter by game">
+                    <option value="sudoku" selected>Sudoku</option>
+                </select>
+            </header>
+
+            <table class="score-table">
+                <thead>
+                    <tr>
+                        <th>Game</th>
+                        <th>Rank</th>
+                        <th>Score</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="game-thumb" aria-hidden="true"></span>Sudoku</td>
+                        <td>1</td>
+                        <td>999</td>
+                        <td><time datetime="2026-12-01">12/1/2026</time></td>
+                    </tr>
+                    <tr>
+                        <td><span class="game-thumb" aria-hidden="true"></span>Sudoku</td>
+                        <td>2</td>
+                        <td>999</td>
+                        <td><time datetime="2026-12-01">12/1/2026</time></td>
+                    </tr>
+                    <tr>
+                        <td><span class="game-thumb" aria-hidden="true"></span>Sudoku</td>
+                        <td>3</td>
+                        <td>999</td>
+                        <td><time datetime="2026-12-01">12/1/2026</time></td>
+                    </tr>
+                    <tr>
+                        <td><span class="game-thumb" aria-hidden="true"></span>Sudoku</td>
+                        <td>4</td>
+                        <td>999</td>
+                        <td><time datetime="2026-12-01">12/1/2026</time></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <a href="https://github.com/CSE210-Team-7-11/RanKing" target="_blank">GitHub</a>
+        <a href="mailto:team711@example.com">Contact Us</a>
+        <p>Team 7/11 2026</p>
+    </footer>
+</body>
+
+</html>

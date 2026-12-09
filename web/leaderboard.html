@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboards | RanKing</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo-icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Protest+Strike&family=PT+Sans+Caption&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles/global.css">
+    <link rel="stylesheet" href="./styles/leaderboard.css">
+</head>
+
+<body>
+    <header class="site-header">
+        <a class="brand" href="landing.html"><img src="assets/logo-black.svg" alt="RanKing Logo"></a>
+        <nav aria-label="Main navigation">
+            <a href="leaderboard.html" aria-current="page"><img src="./assets/icons/crown-purple.svg"
+                    alt="leaderboard"></a>
+            <a href="library.html"><img src="./assets/icons/library-lavender.svg" alt="Library"></a>
+            <a href="store.html"><img src="./assets/icons/store-lavender.svg" alt="store"></a>
+            <a href="profile.html"><img src="./assets/knight.svg" alt="profile"></a>
+        </nav>
+    </header>
+
+    <main>
+        <header class="page-header">
+            <form class="leaderboard-filters" aria-label="Leaderboard filters">
+                <select id="game-select" name="game" aria-label="Game">
+                    <option value="sudoku" selected>Sudoku</option>
+                </select>
+                <a class="store-link" href="store.html">View in store</a>
+            </form>
+            <label class="scope-toggle">
+                <input type="checkbox" id="friends-toggle" role="switch" aria-label="Show friends' scores only">
+                <span class="scope-option scope-global">
+                    <img class="icon-unselected" src="./assets/icons/globe-purple.svg" alt="">
+                    <img class="icon-selected" src="./assets/icons/globe-lavender.svg" alt="">
+                </span>
+                <span class="scope-option scope-friends">
+                    <img class="icon-unselected" src="./assets/icons/friend-purple.svg" alt="">
+                    <img class="icon-selected" src="./assets/icons/friend-lavender.svg" alt="">
+                </span>
+            </label>
+        </header>
+
+        <section aria-label="Sudoku leaderboard">
+            <table class="leaderboard">
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Player</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody class="global-scores">
+                    <tr>
+                        <td>1</td>
+                        <td><img class="avatar" src="assets/account.png" alt="">alice</td>
+                        <td><time>00:05:00</time></td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td><img class="avatar" src="assets/account.png" alt="">bob</td>
+                        <td><time>00:07:37</time></td>
+                    </tr>
+                    <tr aria-current="true">
+                        <td>3</td>
+                        <td><img class="avatar" src="assets/account.png" alt="">charlie</td>
+                        <td><time>00:10:08</time></td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td><img class="avatar" src="assets/account.png" alt="">_xXAsteroidDestroyerXx_</td>
+                        <td><time>00:24:58</time></td>
+                    </tr>
+                </tbody>
+                <tbody class="friend-scores">
+                    <tr>
+                        <td>1</td>
+                        <td><img class="avatar" src="assets/account.png" alt="">bob</td>
+                        <td><time>00:07:37</time></td>
+                    </tr>
+                    <tr aria-current="true">
+                        <td>2</td>
+                        <td><img class="avatar" src="assets/account.png" alt="">charlie</td>
+                        <td><time>00:10:08</time></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <nav class="pagination" aria-label="Leaderboard pages">
+                <button type="button" disabled>Previous</button>
+                <p>Page 1 of 1</p>
+                <button type="button" disabled>Next</button>
+            </nav>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <a href="https://github.com/CSE210-Team-7-11/RanKing" target="_blank">GitHub</a>
+        <a href="mailto:team711@example.com">Contact Us</a>
+        <p>Team 7/11 2026</p>
+    </footer>
+</body>
+
+</html>
