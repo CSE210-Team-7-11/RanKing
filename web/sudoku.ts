@@ -1,4 +1,4 @@
-import { generate, getUniqueSolution, isUniqueSolution } from "sudoku-core";
+import { generate, getUniqueSolution } from "sudoku-core";
 
 type Board = Array<number | null>;
 
@@ -215,11 +215,7 @@ function reportSolve(): void {
 }
 
 function checkComplete(): void {
-    if (!puzzle.every((cell) => cell !== null) || !isUniqueSolution(puzzle)) {
-        return;
-    }
-    const solved = getUniqueSolution(puzzle);
-    if (solved !== null) {
+    if (solution.length === 81 && solution.every((digit, index) => puzzle[index] === digit)) {
         reportSolve();
     }
 }
