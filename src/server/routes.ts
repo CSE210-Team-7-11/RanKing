@@ -151,8 +151,11 @@ export function createApiHandler(
       }
       const gameId = decodePathSegment(historyGameSegment);
       const type = historyTypeSegment === undefined ? undefined : decodePathSegment(historyTypeSegment);
-      if (gameId === null || type === null || await storage.getGame(gameId) === null) {
+      if (gameId === null || type === null) {
         return { status: 400, value: { error: 'Invalid game or score type' } };
+      }
+      if (await storage.getGame(gameId) === null) {
+        return { status: 404, value: { error: 'Game not found' } };
       }
       const page = parsePagination(url.searchParams);
       if (page === null) return invalidPage;

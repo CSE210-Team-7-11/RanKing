@@ -161,7 +161,7 @@ Deletes the specified user record. Requires permission to delete that user's dat
 - Response: `200 OK` with [UserScoresResponse](../../src/shared/http-api.ts).
 
 Returns `Score[]`, containing the requested page of the player's scores for the game, newest first.
-The caller must be signed in. The API returns `403 Forbidden` if the account has no player profile or requests a different player ID.
+The caller must be signed in. The API returns `403 Forbidden` if the account has no player profile or requests a different player ID. An unknown game returns `404 Not Found`.
 
 Query parameters:
 

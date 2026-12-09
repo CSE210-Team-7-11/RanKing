@@ -176,7 +176,7 @@ test('score history rejects malformed paths, unknown games, and other player IDs
   for (const [path, status] of [
     ['/api/v1/users/abc/sudoku', 400],
     ['/api/v1/users/3/%E0', 400],
-    ['/api/v1/users/3/unknown', 400],
+    ['/api/v1/users/3/unknown', 404],
     ['/api/v1/users/5/sudoku', 403],
     ['/api/v1/users/123/sudoku', 403],
   ] as const) {

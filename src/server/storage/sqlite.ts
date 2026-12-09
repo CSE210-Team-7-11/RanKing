@@ -57,6 +57,7 @@ const schema = `
   ) STRICT;
 
   CREATE INDEX IF NOT EXISTS scores_by_board ON scores (game_id, game_info, type);
+  CREATE INDEX IF NOT EXISTS scores_by_player_game ON scores (user_id, game_id);
 `;
 
 /** SQLite storage for users, score submissions, and leaderboard queries */
