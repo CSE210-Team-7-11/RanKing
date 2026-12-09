@@ -13,7 +13,7 @@ const userScoresPath = /^\/api\/v1\/users\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/;
 type ApiStorage = Pick<
   ScoreStorage,
   'getGame' | 'getUser' | 'findOrCreateUserByDid' | 'getUserIdByDid' |
-  'listUsers' | 'getScore' | 'getUserScores' | 'saveScore' | 'getLeaderboard'
+  'listUsers' | 'listFriends' | 'getScore' | 'getUserScores' | 'saveScore' | 'getLeaderboard'
 >;
 
 /**
@@ -119,6 +119,13 @@ export function createApiHandler(
       const id = await storage.getUserIdByDid(await authenticate(request));
       if (id === null) return { status: 404, value: { error: 'No player registered for this account' } };
       return { status: 200, value: await storage.getUser(id) };
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/v1/users/me/friends') {
+      const id = await storage.getUserIdByDid(await authenticate(request));
+      if (id === null) return { status: 404, value: { error: 'No player registered for this account' } };
+      const page = parsePagination(url.searchParams);
+      return page === null ? invalidPage : { status: 200, value: await storage.listFriends(id, page) };
     }
 
     const player = /^\/api\/v1\/users\/(\d+)$/.exec(url.pathname);
