@@ -29,6 +29,7 @@ async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {
     getGame: async id => id === 'sudoku' ? { id, uri: '/sudoku.html' } : null,
     getUser: async id => [alice, bob].find(user => user.id === id) ?? null,
     getScore: async () => assert.fail('Unexpected getScore call'),
+    getUserScores: async () => assert.fail('Unexpected getUserScores call'),
     saveScore: async () => assert.fail('Unexpected saveScore call'),
     getLeaderboard: async () => assert.fail('Unexpected getLeaderboard call'),
     listUsers: async () => assert.fail('Unexpected listUsers call'),
@@ -125,7 +126,7 @@ test('leaderboard forwards the game, score type, puzzle, and page and returns ro
   assert.deepEqual(await response.json(), [entry]);
 });
 
-test('the leaderboard and user list reject missing or invalid page bounds', async t => {
+test('the leaderboard, user list, and score history reject missing or invalid page bounds', async t => {
   const url = await startFixture(t);
   for (const query of [
     'end=2',
@@ -141,10 +142,48 @@ test('the leaderboard and user list reject missing or invalid page bounds', asyn
     const users = await fetch(`${url}/api/v1/users?${query}`);
     assert.equal(users.status, 400, query);
     await users.json();
+    const history = await fetch(`${url}/api/v1/users/3/sudoku?${query}`);
+    assert.equal(history.status, 400, query);
+    await history.json();
   }
   const missingGameInfo = await fetch(`${url}${scorePath}?start=0&end=2`);
   assert.equal(missingGameInfo.status, 400);
   await missingGameInfo.json();
+});
+
+test('score history forwards the player, game, optional score type, and page', async t => {
+  const history = [{ ...submission, sid: 42, gameId: 'sudoku', type: 'solve-time', submittedAt: '2026-11-24T20:00:00.000Z' }];
+  const queries: unknown[] = [];
+  const url = await startFixture(t, {
+    getUserScores: async query => {
+      queries.push(query);
+      return history;
+    },
+  });
+  for (const path of ['/api/v1/users/3/sudoku', '/api/v1/users/3/sudoku/solve-time']) {
+    const response = await fetch(`${url}${path}?start=1&end=3`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), history);
+  }
+  assert.deepEqual(queries, [
+    { userId: 3, gameId: 'sudoku', type: undefined, start: 1, end: 3 },
+    { userId: 3, gameId: 'sudoku', type: 'solve-time', start: 1, end: 3 },
+  ]);
+});
+
+test('score history rejects malformed paths, unknown games, and other player IDs', async t => {
+  const url = await startFixture(t);
+  for (const [path, status] of [
+    ['/api/v1/users/abc/sudoku', 400],
+    ['/api/v1/users/3/%E0', 400],
+    ['/api/v1/users/3/unknown', 404],
+    ['/api/v1/users/5/sudoku', 403],
+    ['/api/v1/users/123/sudoku', 403],
+  ] as const) {
+    const response = await fetch(`${url}${path}?start=0&end=1`);
+    assert.equal(response.status, status, path);
+    await response.json();
+  }
 });
 
 test('score lookup follows the submission link even after a better attempt', async t => {

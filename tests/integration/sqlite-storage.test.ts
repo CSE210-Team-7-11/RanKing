@@ -154,6 +154,43 @@ test('listUsers returns the requested page in ID order', async () => {
   assert.deepEqual(await storage.listUsers({ start: 3, end: 5 }), []);
 });
 
+/** Alice's Sudoku attempts in submission order, plus attempts her Sudoku history excludes */
+async function seedHistory() {
+  const alice = await createUser('alice');
+  const bob = await createUser('bob');
+  const attempts = [
+    await save(attempt(alice, 120)),
+    await save(attempt(alice, 90, { gameInfo: '2026-11-22' })),
+    await save(attempt(alice, 3, { type: 'mistakes' })),
+  ];
+  await save(attempt(bob, 100));
+  await save(attempt(alice, 50, { gameId: 'points' }));
+  return { alice, attempts };
+}
+
+test('getUserScores lists a player\'s attempts at a game across puzzles, newest first', async () => {
+  const { alice, attempts: [first, second, third] } = await seedHistory();
+
+  assert.deepEqual(await storage.getUserScores({ userId: alice.id, gameId: 'sudoku', ...page }), [third, second, first]);
+});
+
+test('getUserScores filters by score type when one is given', async () => {
+  const { alice, attempts: [first, second] } = await seedHistory();
+
+  assert.deepEqual(
+    await storage.getUserScores({ userId: alice.id, gameId: 'sudoku', type: 'time', ...page }),
+    [second, first],
+  );
+});
+
+test('getUserScores returns the requested page', async () => {
+  const { alice, attempts: [, second] } = await seedHistory();
+  const query = { userId: alice.id, gameId: 'sudoku' };
+
+  assert.deepEqual(await storage.getUserScores({ ...query, start: 1, end: 2 }), [second]);
+  assert.deepEqual(await storage.getUserScores({ ...query, start: 3, end: 5 }), []);
+});
+
 test('users and attempts persist after the database is reopened', async () => {
   const alice = await createUser('alice', '#ff0000');
   await save(attempt(alice, 120));

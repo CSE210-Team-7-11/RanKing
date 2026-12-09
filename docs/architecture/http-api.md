@@ -160,7 +160,8 @@ Deletes the specified user record. Requires permission to delete that user's dat
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [UserScoresResponse](../../src/shared/http-api.ts).
 
-Returns `Score[]`, containing the requested page of the player's scores for the game.
+Returns `Score[]`, containing the requested page of the player's scores for the game, newest first.
+The caller must be signed in. The API returns `403 Forbidden` if the account has no player profile or requests a different player ID. An unknown game returns `404 Not Found`.
 
 Query parameters:
 
@@ -196,7 +197,8 @@ Query parameters:
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [UserScoresResponse](../../src/shared/http-api.ts).
 
-Returns `Score[]`, containing the requested page of the player's scores for the game and score type.
+Returns `Score[]`, containing the requested page of the player's scores for the game and score type, newest first.
+The same authentication and player ownership checks apply as for the game-wide history.
 
 Query parameters:
 
