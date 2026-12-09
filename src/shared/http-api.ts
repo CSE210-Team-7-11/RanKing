@@ -1,4 +1,4 @@
-import type { Game, GameId } from './games.ts';
+import type { CatalogGame, GameId } from './games.ts';
 import type { PaginationQuery } from './pagination.ts';
 import type { GameInfo, LeaderboardResponse, Score, ScoreId, ScoreType, User } from './scores.ts';
 
@@ -79,5 +79,16 @@ export interface SubmitUserScoreBody {
 export type GameLeaderboardsResponse = Record<ScoreType, LeaderboardResponse>;
 
 export type UserListResponse = User[];
-export type GameListResponse = Game[];
+export type GameListResponse = CatalogGame[];
+
+export type RequestDirection = 'incoming' | 'outgoing';
+export type FriendStatus = 'none' | RequestDirection | 'accepted';
+export type FriendAction = { action: 'request' } | { action: 'accept' | 'decline'; requestId: string };
+export type Relationship = { status: 'none' | 'accepted' } | { status: RequestDirection; requestId: string };
+
+/** Pending requests and the count across all pages in the selected direction. */
+export interface FriendRequestPage {
+  users: (User & { requestId: string })[];
+  total: number;
+}
 export type UserScoresResponse = Score[];

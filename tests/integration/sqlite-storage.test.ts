@@ -262,3 +262,33 @@ test('leaderboard rejects a game with no registered comparator', async () => {
     /No score comparator registered for game "unknown"/,
   );
 });
+
+test('catalog pages and ratings use the stored game, its reviews and the registered comparators', async t => {
+  const details = {
+    title: 'Points', author: 'Example', coverUri: '/cover.svg', tags: ['Arcade'],
+    howToPlay: 'Collect points.', description: 'Try for a high score.', scoreType: 'points',
+  };
+  const points = { id: 'points', uri: '/custom.html' };
+  storage.seedGame(points);
+  storage.seedGame({ ...points, uri: '/default.html' }, details);
+  storage.seedGame({ id: 'sudoku', uri: '/sudoku.html' }, { ...details, title: 'Sudoku' });
+  const listing = { ...points, ...details, rating: null };
+  assert.deepEqual(await storage.listGames({ start: 0, end: 1 }), [listing]);
+  assert.deepEqual(await storage.getGame('points'), listing);
+  assert.deepEqual(await storage.listReviews('points', page), []);
+  const alice = await createUser('Alice');
+  const bob = await createUser('Bob');
+  const db = new DatabaseSync(path);
+  t.after(() => db.close());
+  const review = db.prepare('INSERT INTO reviews (user_id, game_id, rating, text) VALUES (?, ?, ?, ?)');
+  review.run(alice.id, 'points', 4, 'Fun');
+  review.run(bob.id, 'points', 5, 'Great');
+  review.run(alice.id, 'sudoku', 3, 'Challenging');
+  assert.deepEqual(await storage.listReviews('points', { start: 1, end: 2 }),
+    [{ author: 'Alice', rating: 4, text: 'Fun' }]);
+  assert.deepEqual(await storage.getGame('points'), { ...listing, rating: 4.5 });
+  assert.deepEqual((await storage.listGames(page)).map(game => game.rating), [4.5, 3]);
+  const limited = new SqliteScoreStorage(path, new Map([['sudoku', lowerIsBetter]]));
+  t.after(() => limited.close());
+  assert.deepEqual((await limited.listGames({ start: 0, end: 1 })).map(game => game.id), ['sudoku']);
+});
