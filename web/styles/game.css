@@ -1,0 +1,86 @@
+main {
+  max-width: 930px;
+  padding-block: clamp(1rem, 3vh, 2.5rem);
+}
+
+.page-header {
+  margin-bottom: 1rem;
+}
+
+time {
+  color: #674884;
+}
+
+.back-to-store {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  color: var(--color-royal-purple);
+}
+
+.back-to-store span {
+  font-size: 1.35rem;
+}
+
+.standings {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  font-weight: bold;
+  color: var(--color-royal-purple);
+}
+
+.standings img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.back-to-store:hover,
+.standings:hover {
+  text-decoration: underline;
+}
+
+details {
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+details p {
+  white-space: pre-line;
+}
+
+iframe {
+  display: block;
+  width: 100%;
+  height: clamp(438px, 64vh, 588px);
+  border: 0;
+}
+
+#result {
+  padding: 1rem;
+  border-radius: .75rem;
+  background: var(--color-lemon-yellow);
+}
+
+#result:empty {
+  display: none;
+}
+
+@media (width <= 800px) {
+  iframe {
+    height: calc(min(89vw, 490px) + 345px);
+  }
+}
+
+.game-stage {
+  position: relative;
+}
+
+#game-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  pointer-events: none;
+}

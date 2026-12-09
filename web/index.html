@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>RanKing</title>
+        <link rel="preload" href="/fonts/pt-sans-caption.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="preload" href="/fonts/protest-strike.woff2" as="font" type="font/woff2" crossorigin>
+        <link rel="stylesheet" href="./styles/global.css">
+        <link rel="stylesheet" href="./styles/index.css">
+        <link rel="icon" type="image/svg+xml" href="assets/logo-icon.svg">
+    </head>
+    <body>
+        <header class="banner sunburst">
+            <section>
+                <p class="slogan">Get your <span>game on,</span></p>
+                <p class="slogan">and <span>show off.</span></p>
+                <a class="brand" href="/" aria-current="page">
+                    <img class="logo-title" src="assets/logo-black.svg" alt="RanKing">
+                </a>
+            </section>
+            <nav>
+                <a class="join-btn" id="bsky-join" href="signup.html" aria-label="Play with Bluesky">
+                    <span>Play with</span>
+                    <img alt="Bluesky" src="assets/bluesky_media_kit_wordmark_transparent_3.svg">
+                </a>
+                <a class="join-btn" id="guest-join" href="store.html">
+                    Play as guest
+                </a>
+            </nav>
+            <div class="account-note">
+                <span data-account-status role="status">Checking your account...</span>
+                <a class="sign-in" hidden href="signup.html?signin">Already have an account? Sign in</a>
+            </div>
+        </header>
+        <main>
+            <a class="feature-card" href="store.html"><img src="assets/icons/store-purple.svg" alt="">Find games to play.</a>
+            <a class="feature-card" href="leaderboard.html#friends"><img src="assets/icons/friend-purple.svg" alt="">Compete with friends.</a>
+            <a class="feature-card" href="leaderboard.html"><img src="assets/icons/crown-purple.svg" alt="">Climb the ranks.</a>
+        </main>
+        <footer class="site-footer">
+            <a href="https://github.com/CSE210-Team-7-11/RanKing">GitHub</a>
+            <span>Made with ATProto</span>
+            <a href="https://github.com/CSE210-Team-7-11">Team 711 &copy; 2026</a>
+        </footer>
+        <script type="module" src="./scripts/account.ts"></script>
+    </body>
+</html>

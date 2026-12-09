@@ -1,4 +1,5 @@
-import { defineConfig, loadEnv } from 'vite';
+import { build, defineConfig, loadEnv } from 'vite';
+import { resolve } from 'node:path';
 
 /** Build the frontend and forward API requests to the app server during local preview */
 export default defineConfig(({ mode }) => {
@@ -7,6 +8,28 @@ export default defineConfig(({ mode }) => {
   const targetHost = host === '0.0.0.0' ? '127.0.0.1' : host === '::' ? '[::1]' : host.includes(':') ? `[${host}]` : host;
   return {
     root: 'web',
+    plugins: [{
+      name: 'sandboxed-sudoku',
+      // The sandbox has an opaque origin. Bundle the puzzle in its document
+      // so the dev server can keep its cross-origin restrictions.
+      async transformIndexHtml(html, context) {
+        if (context.path !== '/sudoku.html') return html;
+        const result = await build({
+          configFile: false,
+          logLevel: 'silent',
+          build: {
+            write: false,
+            lib: { entry: resolve('web/sudoku.ts'), formats: ['iife'], name: 'Sudoku' },
+          },
+        });
+        const bundle = Array.isArray(result) ? result[0] : result;
+        if (!bundle || !('output' in bundle)) throw new Error('Missing Sudoku bundle');
+        const code = bundle.output[0].code;
+        return html.replace(/<script[^>]+src="\/@vite\/client"><\/script>/, '')
+          .replaceAll('rel="stylesheet" crossorigin', 'rel="stylesheet"')
+          .replace('<!-- sudoku-entry -->', () => `<script>${code}</script>`);
+      },
+    }],
     server: {
       host: '127.0.0.1',
       port: 5173,
@@ -16,6 +39,18 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: '../dist/web',
       emptyOutDir: true,
+      rollupOptions: {
+        input: {
+          index: resolve(process.cwd(), 'web/index.html'),
+          signup: resolve(process.cwd(), 'web/signup.html'),
+          game: resolve(process.cwd(), 'web/game.html'),
+          sudoku: resolve(process.cwd(), 'web/sudoku.html'),
+          library: resolve(process.cwd(), 'web/library.html'),
+          store: resolve(process.cwd(), 'web/store.html'),
+          leaderboard: resolve(process.cwd(), 'web/leaderboard.html'),
+          profile: resolve(process.cwd(), 'web/profile.html'),
+        },
+      },
     },
   };
 });
