@@ -1,0 +1,230 @@
+@import url("./sunburst.css");
+
+body {
+  background: #f6f1fc;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.banner {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: clamp(3rem, 8vh, 7rem) 0;
+  color: var(--color-light-lavender);
+  border-bottom: 6px solid var(--color-royal-gold);
+}
+
+.banner section {
+  text-align: center;
+}
+
+.slogan {
+  display: inline;
+  margin: 0;
+  font: clamp(1.6rem, 3.4vw, 3.6rem) var(--font-heading);
+}
+
+.slogan span {
+  color: var(--color-royal-gold);
+}
+
+.brand {
+  display: block;
+  width: min(71vw, 860px);
+  margin: 1.2rem auto 3rem;
+  filter: drop-shadow(0 9px #421171);
+}
+
+.logo-title {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: none;
+  object-position: -2000px 0;
+  background: linear-gradient(-72deg, #f3ce2c 39%, #ffefa0 50%, #f3ce2c 61%) 115% 0 / 240% 100%;
+  mask: url("../assets/logo-black.svg") center / contain no-repeat;
+}
+
+@keyframes idle-shine {
+  0%, 86% { background-position: 115% 0; }
+  100% { background-position: -15% 0; }
+}
+
+@keyframes shine {
+  to { background-position: -15% 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-title {
+    animation: idle-shine 9s ease-in-out infinite;
+  }
+
+  .brand:is(:hover, :focus-visible) .logo-title {
+    animation: shine 1s ease-in-out forwards;
+  }
+}
+
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.join-btn {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  color: #571890;
+  min-height: 54px;
+  width: 15rem;
+  font-weight: bold;
+  border-radius: 14px;
+  box-shadow: 0 5px #3e105f;
+}
+
+#bsky-join {
+  background: #0864cb;
+  color: white;
+}
+
+.feature-card img {
+  width: 1.65em;
+  aspect-ratio: 1;
+}
+
+#bsky-join img {
+  height: 1.4rem;
+  aspect-ratio: 1148 / 252;
+}
+
+.join-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px #3e105f;
+}
+
+main {
+  display: flex;
+  justify-content: space-evenly;
+  padding: 3vh 0;
+  gap: .5rem;
+  margin: auto;
+  width: min(96%, 1120px);
+}
+
+.feature-card {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem clamp(.5rem, 1.2vw, 1rem);
+  min-height: 56px;
+  border-radius: .8rem;
+  font: clamp(1.1rem, 1.8vw, 1.65rem) var(--font-heading);
+}
+
+.feature-card::after {
+  content: "";
+  width: .36em;
+  height: .36em;
+  border: solid var(--color-royal-purple);
+  border-width: .12em .12em 0 0;
+  rotate: 45deg;
+}
+
+.feature-card:is(:hover, :focus-visible) {
+  color: var(--color-royal-purple);
+  background: var(--color-light-lavender);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feature-card::after {
+    transition: translate .18s ease;
+  }
+
+  .feature-card:is(:hover, :focus-visible)::after {
+    translate: .18em;
+  }
+}
+
+@media (width <= 800px) {
+  .banner {
+    padding: 3rem 0;
+  }
+
+  .banner::after {
+    background-size: 124% auto;
+    background-position: center 12%;
+  }
+
+  .brand {
+    width: min(88vw, 32rem);
+    margin-bottom: 2rem;
+  }
+
+  .slogan {
+    display: block;
+    font-size: 2rem;
+  }
+
+  nav,
+  main {
+    flex-direction: column;
+    width: min(90vw, 25rem);
+  }
+
+  .join-btn {
+    width: 100%;
+    font-size: 1.125rem;
+  }
+
+  main {
+    padding: 1rem 0;
+    gap: 0;
+  }
+
+  .feature-card {
+    min-height: 62px;
+    font-size: clamp(1.15rem, 5.55vw, 1.35rem);
+    gap: 1rem;
+  }
+
+  .feature-card::after {
+    margin-left: auto;
+    margin-right: .4rem;
+  }
+
+  .site-footer {
+    font-size: .85rem;
+    gap: .75rem;
+    padding: .25rem 0 .75rem;
+    flex-wrap: wrap;
+  }
+
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 .3rem;
+    text-decoration: underline;
+    text-underline-offset: .2rem;
+  }
+}
+
+.account-note {
+  display: grid;
+  place-items: center;
+  min-height: 2.95rem;
+  margin-top: 1rem;
+  color: white;
+}
+
+.sign-in {
+  padding: .8rem;
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}

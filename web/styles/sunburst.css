@@ -1,0 +1,37 @@
+.sunburst {
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #8836cd 0%, transparent 70%), var(--color-royal-purple);
+}
+
+.sunburst::before,
+.sunburst::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sunburst::before {
+  top: 54%;
+  left: 50%;
+  width: max(155%, 155vh, 68rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(from 3deg, #fff0 0deg 12deg, #ffffff09 12deg 24deg);
+}
+
+.sunburst::after {
+  inset: 0;
+  background: url("../assets/stars.svg") center / cover no-repeat;
+}
+
+@keyframes rotate-rays {
+  to { rotate: 1turn; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sunburst::before {
+    animation: rotate-rays 150s linear infinite;
+  }
+}
