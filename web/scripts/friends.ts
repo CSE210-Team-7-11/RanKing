@@ -6,7 +6,7 @@ type List = Exclude<Relationship, 'none'>;
 type Action = 'request' | 'accept' | 'decline';
 
 interface FriendPage {
-  users: User[];
+  users: (User & { requestId?: string })[];
   hasNext: boolean;
 }
 
@@ -63,16 +63,20 @@ export function refreshInbox() {
   });
 }
 
-async function relationship(id: number, action?: Action): Promise<Relationship> {
-  const response = await request('friends/' + id, action ? { action } : undefined);
+async function relationship(id: number, action?: Action, requestId?: string) {
+  const response = await request('friends/' + id, action ? { action, requestId } : undefined);
   if (!response.ok) throw new Error('Could not update friendship.');
-  const { status } = await response.json();
+  const { status, requestId: pendingId } = await response.json() as { status: Relationship; requestId?: string };
   if (!['none', 'incoming', 'outgoing', 'accepted'].includes(status)) throw new Error('Unknown status.');
-  return status;
+  return { status, requestId: pendingId };
 }
 
-function controls(container: HTMLElement, id: number, state: Relationship, updated?: () => void) {
+function controls(container: HTMLElement, id: number, state: Relationship, requestId?: string, updated?: () => void) {
   container.replaceChildren();
+  if (state === 'incoming' && !requestId) {
+    container.textContent = 'Refresh to load this request.';
+    return;
+  }
   if (state === 'accepted' || state === 'outgoing') {
     container.textContent = state === 'accepted' ? 'Friends' : 'Request sent';
     return;
@@ -88,8 +92,8 @@ function controls(container: HTMLElement, id: number, state: Relationship, updat
       buttons.forEach(item => { item.disabled = true; });
       error.textContent = 'Saving...';
       try {
-        const next = await relationship(id, action);
-        controls(container, id, next, updated);
+        const next = await relationship(id, action, requestId);
+        controls(container, id, next.status, next.requestId, updated);
         if (action !== 'request') refreshInbox();
         updated?.();
       } catch {
@@ -111,7 +115,8 @@ function controls(container: HTMLElement, id: number, state: Relationship, updat
 export async function showRelationship(id: number, container: HTMLElement) {
   container.textContent = 'Checking friend status...';
   try {
-    controls(container, id, await relationship(id));
+    const current = await relationship(id);
+    controls(container, id, current.status, current.requestId);
   } catch {
     container.textContent = 'Could not load friend status.';
   }
@@ -184,7 +189,7 @@ export function showFriends() {
         if (status === 'incoming') {
           const actions = document.createElement('div');
           actions.className = 'friend-actions';
-          controls(actions, user.id, status, () => { void load(); });
+          controls(actions, user.id, status, user.requestId, () => { void load(); });
           row.append(actions);
         }
         list.append(row);
