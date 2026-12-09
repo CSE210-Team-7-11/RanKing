@@ -1,4 +1,4 @@
-import type { FriendAction, FriendRequestPage, FriendStatus, RequestDirection } from '../../shared/http-api.ts';
+import type { FriendAction, FriendRequestPage, Relationship, RequestDirection } from '../../shared/http-api.ts';
 import type { CatalogGame, Game, GameId, GameReview } from '../../shared/games.ts';
 import type { PaginationQuery } from '../../shared/pagination.ts';
 import type {
@@ -41,6 +41,9 @@ export interface ScoreStorage {
    * @returns The game record, or null if the game is unavailable
    */
   getGame(id: GameId): Promise<Game | CatalogGame | null>;
+
+  /** Check whether the game is registered and has a ranking function. */
+  hasGame(id: GameId): Promise<boolean>;
 
   /** Return listed games in game ID order, starting at start and stopping before end. */
   listGames(page: PaginationQuery): Promise<CatalogGame[]>;
@@ -99,10 +102,10 @@ export interface ScoreStorage {
   listRequests(userId: number, direction: RequestDirection, page: PaginationQuery): Promise<FriendRequestPage>;
 
   /** Return the relationship as seen by the signed-in player. */
-  getFriendStatus(userId: number, otherId: number): Promise<FriendStatus>;
+  getFriendStatus(userId: number, otherId: number): Promise<Relationship>;
 
-  /** Apply a request or the recipient's response. A conflicting action returns null. */
-  updateFriendship(userId: number, otherId: number, action: FriendAction): Promise<FriendStatus | null>;
+  /** Apply a request or the recipient's response. Return null on conflict or 'limit' at the sender cap. */
+  updateFriendship(userId: number, otherId: number, action: FriendAction): Promise<Relationship | 'limit' | null>;
 
   /**
    * Save an attempt alongside any earlier attempts

@@ -1,3 +1,7 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { InvalidCredentialsError, type AccountDid, type AuthenticateRequest } from '../../src/server/auth/request.ts';
@@ -101,11 +105,11 @@ test('only the recipient can resolve a request and only accepted friends share s
   ));
   t.after(async () => { await app.close(); storage.close(); });
 
-  async function call(name: string, path: string, action?: string, expected = 200) {
+  async function call(name: string, path: string, action?: string, expected = 200, requestId?: string) {
     const response = await fetch(app.url + '/api/v1/' + path, {
       method: action ? 'POST' : 'GET',
       headers: { authorization: 'Bearer ' + name, 'content-type': 'application/json' },
-      body: action ? JSON.stringify({ action }) : undefined,
+      body: action ? JSON.stringify({ action, requestId }) : undefined,
     });
     assert.equal(response.status, expected, name + ' ' + path);
     return await response.json() as unknown;
@@ -121,16 +125,19 @@ test('only the recipient can resolve a request and only accepted friends share s
   await call('alice', 'friends/2', 'other', 400);
   await call('alice', accepted + '&status=invalid', undefined, 400);
   assert.deepEqual(await call('alice', 'friends/2'), { status: 'none' });
-  assert.deepEqual(await call('alice', 'friends/2', 'request'), { status: 'outgoing' });
-  assert.deepEqual(await call('bob', 'friends/1'), { status: 'incoming' });
+  const { requestId } = await call('alice', 'friends/2', 'request') as { requestId: string };
+  assert.ok(requestId);
+  assert.deepEqual(await call('bob', 'friends/1'), { status: 'incoming', requestId });
+  await call('bob', 'friends/1', 'accept', 400);
+  await call('bob', 'friends/1', 'decline', 409, 'stale');
   await call('alice', 'friends/2', 'request', 409);
   await call('bob', 'friends/1', 'request', 409);
-  await call('alice', 'friends/2', 'accept', 409);
-  await call('alice', 'friends/2', 'decline', 409);
-  await call('charlie', 'friends/2', 'request');
-  assert.deepEqual(await call('bob', incoming), { users: [profiles[0]], total: 2 });
+  await call('alice', 'friends/2', 'accept', 409, requestId);
+  await call('alice', 'friends/2', 'decline', 409, requestId);
+  const charlie = await call('charlie', 'friends/2', 'request') as { requestId: string };
+  assert.deepEqual(await call('bob', incoming), { users: [{ ...profiles[0], requestId }], total: 2 });
   assert.deepEqual(await call('bob', incoming.replace('start=0&end=1', 'start=2&end=3')), { users: [], total: 2 });
-  assert.deepEqual(await call('charlie', incoming.replace('incoming', 'outgoing')), { users: [profiles[1]], total: 1 });
+  assert.deepEqual(await call('charlie', incoming.replace('incoming', 'outgoing')), { users: [{ ...profiles[1], requestId: charlie.requestId }], total: 1 });
   assert.deepEqual(await call('diana', incoming), { users: [], total: 0 });
   assert.deepEqual(await call('bob', accepted), []);
 
@@ -143,7 +150,7 @@ test('only the recipient can resolve a request and only accepted friends share s
     return rows.map(row => [row.userId, row.value]);
   };
   assert.deepEqual(await best(scores), [[2, 70]]);
-  assert.deepEqual(await call('bob', 'friends/1', 'accept'), { status: 'accepted' });
+  assert.deepEqual(await call('bob', 'friends/1', 'accept', 200, requestId), { status: 'accepted' });
   assert.deepEqual(await call('alice', 'friends/2'), { status: 'accepted' });
   assert.deepEqual(await call('alice', accepted), [profiles[1]]);
   assert.deepEqual(await call('bob', accepted), [profiles[0]]);
@@ -151,7 +158,56 @@ test('only the recipient can resolve a request and only accepted friends share s
   assert.deepEqual(await best(scores), [[1, 50]]);
   assert.deepEqual(await best(scores.replace('start=0&end=1', 'start=1&end=2')), [[2, 70]]);
   assert.deepEqual(await best(scores.replace('/friends', '')), [[4, 30]]);
-  assert.deepEqual(await call('bob', 'friends/3', 'decline'), { status: 'none' });
+  assert.deepEqual(await call('bob', 'friends/3', 'decline', 200, charlie.requestId), { status: 'none' });
+  await call('charlie', 'friends/2', 'request', 409);
   assert.deepEqual(await call('charlie', 'friends/2'), { status: 'none' });
   assert.deepEqual(await call('bob', incoming), { users: [], total: 0 });
+});
+
+test('an old decision cannot resolve a replacement invitation after the cooldown', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'ranking-requests-'));
+  const path = join(directory, 'db.sqlite');
+  const storage = new SqliteScoreStorage(path, new Map());
+  const database = new DatabaseSync(path);
+  t.after(() => {
+    database.close();
+    storage.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  storage.seedUser('Alice');
+  storage.seedUser('Bob');
+  const first = await storage.updateFriendship(1, 2, { action: 'request' });
+  assert.ok(first && first !== 'limit' && first.status === 'outgoing');
+  const requestId = first.requestId;
+  await storage.updateFriendship(2, 1, { action: 'decline', requestId });
+  assert.equal(await storage.updateFriendship(1, 2, { action: 'request' }), null);
+  database.exec('UPDATE friend_requests SET expires_at = 0');
+  const next = await storage.updateFriendship(1, 2, { action: 'request' });
+  assert.ok(next && next !== 'limit' && next.status === 'outgoing');
+  assert.notEqual(next.requestId, requestId);
+  for (const action of ['accept', 'decline'] as const) {
+    assert.equal(await storage.updateFriendship(2, 1, { action, requestId }), null);
+  }
+  assert.deepEqual(await storage.getFriendStatus(2, 1), { status: 'incoming', requestId: next.requestId });
+  database.exec('UPDATE friend_requests SET expires_at = 0');
+  assert.deepEqual(await storage.listRequests(2, 'incoming', { start: 0, end: 10 }), { users: [], total: 0 });
+  assert.equal(await storage.updateFriendship(2, 1, { action: 'accept', requestId: next.requestId }), null);
+});
+
+test('the outgoing limit applies per sender and a resolved request frees a slot', async t => {
+  const storage = new SqliteScoreStorage(':memory:', new Map());
+  t.after(() => storage.close());
+  for (let id = 1; id <= 27; id++) storage.seedUser('player' + id);
+  for (let id = 2; id <= 26; id++) {
+    const sent = await storage.updateFriendship(1, id, { action: 'request' });
+    assert.ok(sent && sent !== 'limit' && sent.status === 'outgoing');
+  }
+  assert.equal(await storage.updateFriendship(1, 27, { action: 'request' }), 'limit');
+  const pending = await storage.getFriendStatus(2, 1);
+  assert.ok(pending.status === 'incoming');
+  await storage.updateFriendship(2, 1, { action: 'decline', requestId: pending.requestId });
+  for (const sender of [1, 2]) {
+    const sent = await storage.updateFriendship(sender, 27, { action: 'request' });
+    assert.ok(sent && sent !== 'limit' && sent.status === 'outgoing');
+  }
 });

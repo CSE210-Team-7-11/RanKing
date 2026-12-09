@@ -83,11 +83,12 @@ export type GameListResponse = CatalogGame[];
 
 export type RequestDirection = 'incoming' | 'outgoing';
 export type FriendStatus = 'none' | RequestDirection | 'accepted';
-export type FriendAction = 'request' | 'accept' | 'decline';
+export type FriendAction = { action: 'request' } | { action: 'accept' | 'decline'; requestId: string };
+export type Relationship = { status: 'none' | 'accepted' } | { status: RequestDirection; requestId: string };
 
 /** Pending requests and the count across all pages in the selected direction. */
 export interface FriendRequestPage {
-  users: User[];
+  users: (User & { requestId: string })[];
   total: number;
 }
 export type UserScoresResponse = Score[];

@@ -148,17 +148,19 @@ Looks up the player's profile by AT account. If the player hasn't signed up, the
 
 Returns the signed-in player's accepted friends in ascending player ID order. Supply `start` (inclusive) and `end` (exclusive). An empty page returns `[]`. If the account has no player profile, the server returns `404 Not Found`.
 
-Use `status=incoming` for requests the player has received or `status=outgoing` for requests they have sent. Both return a [FriendRequestPage](../../src/shared/http-api.ts). Its `users` array covers the requested range and `total` counts all pending requests in that direction.
+Use `status=incoming` for requests the player has received or `status=outgoing` for requests they have sent. Both return a [FriendRequestPage](../../src/shared/http-api.ts). Each entry in `users` includes the player profile and `requestId`. The `total` counts all pending requests in that direction.
 
 ### `GET /api/v1/friends/<id>`
 
-Returns the signed-in player's relationship to the specified player. The `status` field is `none`, `incoming`, `outgoing` or `accepted`.
+Returns the signed-in player's relationship to the specified player. The `status` field is `none`, `incoming`, `outgoing` or `accepted`. Pending requests include a `requestId`.
 
 ### `POST /api/v1/friends/<id>`
 
-Send `{"action":"request"}` to request a friendship. The recipient can send `{"action":"accept"}` or `{"action":"decline"}` using the sender's ID. The response gives the updated `status`. Accepting adds each player to the other's friends list.
+Send `{"action":"request"}` to request a friendship. The recipient replies at the sender's ID with `{"action":"accept","requestId":"..."}` or `{"action":"decline","requestId":"..."}`. Use the ID from the invitation shown to the recipient. The response gives the updated `status`. Accepting adds each player to the other's friends list.
 
-The server returns `400` for a self-request, `404` for an unknown player and `409` for a duplicate request or a response without a matching incoming request.
+Requests expire after seven days. A sender may have 25 pending requests. At that limit, the server returns `429`. After a decline, the sender must wait 24 hours to ask that player again.
+
+The server returns `400` for a self-request or missing decision ID, `404` for an unknown player and `409` for a duplicate, a request during the waiting period or a decision on a stale invitation.
 
 ### `GET /api/v1/users/<id>`
 
@@ -254,7 +256,7 @@ Query parameters:
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [GameListResponse](../../src/shared/http-api.ts).
 
-Returns a page of [CatalogGame](../../src/shared/games.ts) records in game ID order. Each listing includes the title, author, cover URI, description, tags, score type and average rating. The rating is `null` until the first review.
+Returns a page of [CatalogGame](../../src/shared/games.ts) records in game ID order. Each listing includes the title, author, cover URI, description, tags, score type and average rating. The rating is `null` until the first review. Both page bounds are required. Ranges over 100 games return `400`.
 
 Query parameters:
 
@@ -285,7 +287,12 @@ Listed games also include their catalog fields and plain text instructions in `h
 
 ### `GET /api/v1/games/<gid>/reviews`
 
-Returns [GameReview](../../src/shared/games.ts) records newest first from `start` (inclusive) to `end` (exclusive). Each review includes the author's username, rating and text. A game with no reviews returns `[]`. An unknown game returns `404 Not Found`.
+- Query: [PaginationQuery](../../src/shared/pagination.ts).
+- Response: `200 OK` with [GameReview](../../src/shared/games.ts) records, newest first.
+
+Supply both `start` (zero-based, inclusive) and `end` (exclusive). The server returns `400` for missing or invalid bounds. Both must be non-negative integers with `start <= end` and at most 100 reviews per page.
+
+Each review includes the author's username, rating and text. A game with no reviews returns `[]`. An unknown game returns `404 Not Found`.
 
 ### `DELETE /api/v1/games/<gid>`
 

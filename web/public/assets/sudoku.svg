@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270">
+<rect width="480" height="270" fill="#661eaa"/>
+<path fill="#8235c6" d="M240 135 0 40V0h93zm0 0L210 0h80zm0 0L407 0h73v66zm0 0 240 39v96h-58zm0 0 70 135H180zm0 0L40 270H0v-95z"/>
+<g fill="#f3ce2c"><path id="star" d="M65 52q2 28 26 29-24 2-26 30-2-28-26-30 24-1 26-29"/><use href="#star" x="342" y="86"/><use href="#star" transform="translate(350 12)scale(.6)"/><use href="#star" transform="translate(60 152)scale(.5)"/></g>
+<g transform="rotate(-10 240 135)" stroke="#2a0b4b" stroke-width="5">
+<rect x="139" y="41" width="202" height="202" rx="16" fill="#2a0b4b"/><rect x="139" y="32" width="202" height="202" rx="16" fill="white"/>
+<path fill="#f3ce2c" stroke="none" d="M206 99h68v68h-68z"/><path fill="none" d="M206 32v202m68-202v202M139 99h202m-202 68h202"/>
+<g fill="#661eaa" stroke="none" font-family="Arial,sans-serif" font-size="51" font-weight="900" text-anchor="middle"><text x="172" y="84">7</text><text x="307" y="84">2</text><text x="240" y="151">9</text><text x="172" y="219">4</text><text x="307" y="219">1</text></g></g></svg>

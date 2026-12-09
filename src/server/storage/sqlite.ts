@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/require-await --
    node:sqlite is synchronous; async keeps the ScoreStorage contract and turns SQLite errors into rejections */
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import type { FriendAction, FriendRequestPage, FriendStatus, RequestDirection } from '../../shared/http-api.ts';
+import type { FriendAction, FriendRequestPage, Relationship, RequestDirection } from '../../shared/http-api.ts';
 import type { CatalogGame, Game, GameDetails, GameId, GameReview } from '../../shared/games.ts';
 import type { PaginationQuery } from '../../shared/pagination.ts';
 import type {
@@ -80,6 +80,9 @@ const schema = `
   CREATE INDEX IF NOT EXISTS friendships_by_higher_user ON friendships (higher_user_id, lower_user_id);
 
   CREATE TABLE IF NOT EXISTS friend_requests (
+    request_id TEXT NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    expires_at INTEGER NOT NULL DEFAULT (unixepoch() + 7 * 86400),
+    declined INTEGER NOT NULL DEFAULT 0,
     sender INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     recipient INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     PRIMARY KEY (sender, recipient),
@@ -142,6 +145,17 @@ export class SqliteScoreStorage implements ScoreStorage {
     this.#database = new DatabaseSync(path);
     this.#database.exec('PRAGMA foreign_keys = ON');
     this.#database.exec(schema);
+    // Preserve requests created before each invitation had its own identifier.
+    if (!this.#database.prepare("SELECT 1 FROM pragma_table_info('friend_requests') WHERE name = 'request_id'").get()) {
+      this.#database.exec('BEGIN IMMEDIATE; ALTER TABLE friend_requests RENAME TO old_requests; DROP INDEX requests_by_recipient;');
+      this.#database.exec(schema);
+      this.#database.exec(`
+        INSERT INTO friend_requests (sender, recipient) SELECT sender, recipient FROM old_requests;
+        DROP TABLE old_requests;
+        COMMIT;
+      `);
+    }
+    this.#database.exec('CREATE INDEX IF NOT EXISTS requests_by_expiry ON friend_requests (expires_at)');
     this.#selectGame = this.#database.prepare(`
       SELECT ${gameColumns} FROM games g LEFT JOIN game_details d ON d.game_id = g.id WHERE g.id = ?
     `);
@@ -200,6 +214,11 @@ export class SqliteScoreStorage implements ScoreStorage {
         ON CONFLICT(game_id) DO UPDATE SET details = excluded.details
       `).run(game.id, JSON.stringify(details));
     }
+  }
+
+  /** {@inheritDoc ScoreStorage.hasGame} */
+  async hasGame(id: GameId): Promise<boolean> {
+    return this.#comparators.has(id) && !!this.#database.prepare('SELECT 1 FROM games WHERE id = ?').get(id);
   }
 
   /** {@inheritDoc ScoreStorage.getGame} */
@@ -321,48 +340,66 @@ export class SqliteScoreStorage implements ScoreStorage {
     const owner = incoming ? 'recipient' : 'sender';
     const other = incoming ? 'sender' : 'recipient';
     const rows = this.#database.prepare(`
-      SELECT u.id, u.username, u.profile_picture AS profilePicture
+      SELECT u.id, u.username, u.profile_picture AS profilePicture, r.request_id AS requestId
       FROM friend_requests r JOIN users u ON u.id = r.${other}
-      WHERE r.${owner} = ? ORDER BY r.${other} LIMIT ? OFFSET ?
-    `).all(userId, Math.max(end - start, 0), start) as UserRow[];
+      WHERE r.${owner} = ? AND declined = 0 AND expires_at > unixepoch() ORDER BY r.${other} LIMIT ? OFFSET ?
+    `).all(userId, Math.max(end - start, 0), start) as (UserRow & { requestId: string })[];
     const count = this.#database.prepare(`
-      SELECT count(*) AS total FROM friend_requests WHERE ${owner} = ?
+      SELECT count(*) AS total FROM friend_requests WHERE ${owner} = ? AND declined = 0 AND expires_at > unixepoch()
     `).get(userId) as { total: number };
     return { users: rows.map(row => ({ ...row })), total: count.total };
   }
 
-  #friendStatus(userId: number, otherId: number): FriendStatus {
+  #friendStatus(userId: number, otherId: number): Relationship {
     const accepted = this.#database.prepare(`
       SELECT 1 FROM friendships WHERE lower_user_id = ? AND higher_user_id = ?
     `).get(Math.min(userId, otherId), Math.max(userId, otherId));
-    if (accepted) return 'accepted';
+    if (accepted) return { status: 'accepted' };
     const pending = this.#database.prepare(`
-      SELECT sender FROM friend_requests WHERE (sender, recipient) IN ((?, ?), (?, ?))
+      SELECT sender, request_id FROM friend_requests WHERE declined = 0 AND expires_at > unixepoch()
+        AND (sender, recipient) IN ((?, ?), (?, ?))
     `).get(userId, otherId, otherId, userId);
-    if (!pending) return 'none';
-    return pending.sender === userId ? 'outgoing' : 'incoming';
+    if (!pending) return { status: 'none' };
+    return { status: pending.sender === userId ? 'outgoing' : 'incoming', requestId: String(pending.request_id) };
   }
 
   /** {@inheritDoc ScoreStorage.getFriendStatus} */
-  async getFriendStatus(userId: number, otherId: number): Promise<FriendStatus> {
+  async getFriendStatus(userId: number, otherId: number): Promise<Relationship> {
     return this.#friendStatus(userId, otherId);
   }
 
   /** {@inheritDoc ScoreStorage.updateFriendship} */
-  async updateFriendship(userId: number, otherId: number, action: FriendAction): Promise<FriendStatus | null> {
+  async updateFriendship(userId: number, otherId: number, action: FriendAction): Promise<Relationship | 'limit' | null> {
     if (userId === otherId) return null;
     // Serialize the status check with the write so simultaneous requests cannot cross.
     this.#database.exec('BEGIN IMMEDIATE');
     try {
+      this.#database.exec('DELETE FROM friend_requests WHERE expires_at <= unixepoch()');
       const current = this.#friendStatus(userId, otherId);
-      let result: FriendStatus | null = null;
-      if (action === 'request' && current === 'none') {
-        this.#database.prepare('INSERT INTO friend_requests (sender, recipient) VALUES (?, ?)').run(userId, otherId);
-        result = 'outgoing';
-      } else if (current === 'incoming' && (action === 'accept' || action === 'decline')) {
-        this.#database.prepare('DELETE FROM friend_requests WHERE sender = ? AND recipient = ?').run(otherId, userId);
-        if (action === 'accept') this.#addFriendship(userId, otherId);
-        result = action === 'accept' ? 'accepted' : 'none';
+      let result: Relationship | 'limit' | null = null;
+      if (action.action === 'request' && current.status === 'none') {
+        const count = this.#database.prepare('SELECT count(*) AS total FROM friend_requests WHERE sender = ? AND declined = 0').get(userId);
+        if (Number(count?.total) >= 25) {
+          result = 'limit';
+        } else {
+          const row = this.#database.prepare(`
+            INSERT INTO friend_requests (sender, recipient) VALUES (?, ?)
+            ON CONFLICT (sender, recipient) DO NOTHING RETURNING request_id
+          `).get(userId, otherId);
+          if (row) result = { status: 'outgoing', requestId: String(row.request_id) };
+        }
+      } else if (action.action !== 'request' && current.status === 'incoming' && current.requestId === action.requestId) {
+        if (action.action === 'accept') {
+          this.#database.prepare('DELETE FROM friend_requests WHERE sender = ? AND recipient = ?').run(otherId, userId);
+          this.#addFriendship(userId, otherId);
+          result = { status: 'accepted' };
+        } else {
+          // Keep the declined pair for a day to prevent immediate resubmission.
+          this.#database.prepare(`
+            UPDATE friend_requests SET declined = 1, expires_at = unixepoch() + 86400 WHERE sender = ? AND recipient = ?
+          `).run(otherId, userId);
+          result = { status: 'none' };
+        }
       }
       this.#database.exec('COMMIT');
       return result;

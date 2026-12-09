@@ -26,6 +26,7 @@ async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {
   const storage: RouteStorage = {
     findOrCreateUserByDid: async () => assert.fail('Unexpected signup'),
     getUserIdByDid: async did => did === aliceDid ? alice.id : null,
+    hasGame: async id => id === 'sudoku',
     getGame: async id => id === 'sudoku' ? { id, uri: '/sudoku.html' } : null,
     getUser: async id => [alice, bob].find(user => user.id === id) ?? null,
     getScore: async () => assert.fail('Unexpected getScore call'),
@@ -277,5 +278,10 @@ test('the store reads paged listings, instructions and reviews without signing i
   assert.deepEqual(await (await fetch(games + '/points/reviews?start=0&end=6')).json(), []);
   assert.equal((await fetch(games + '/unknown/reviews?start=0&end=6')).status, 404);
   assert.equal((await fetch(games + '/points/reviews?start=2&end=1')).status, 400);
-  assert.equal((await fetch(games + '?start=0')).status, 400);
+  for (const path of [games, games + '/points/reviews']) {
+    assert.equal((await fetch(path + '?start=0')).status, 400);
+    assert.equal((await fetch(path + '?end=5')).status, 400);
+    assert.equal((await fetch(path + '?start=50&end=150')).status, 200);
+    assert.equal((await fetch(path + '?start=50&end=151')).status, 400);
+  }
 });

@@ -4,6 +4,7 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { startNetwork, rpc, testPassword, testAudience, testMethod } from '../../scripts/dev/network.ts';
 import { InvalidCredentialsError } from '../../src/server/auth/request.ts';
+import type { FriendRequestPage } from '../../src/shared/http-api.ts';
 import { rankingRegistration } from '../../src/shared/account-auth.ts';
 import { createApiHandler } from '../../src/server/routes.ts';
 import { startServer } from '../../src/server/server.ts';
@@ -128,8 +129,11 @@ test('the API registers verified accounts, records scores, and keeps history pri
   const inbox = users + '/me/friends?status=incoming&start=0&end=12';
   assert.deepEqual(await (await bob(standings)).json(), []);
   assert.equal((await alice('/api/v1/friends/' + other.id, { action: 'request' })).status, 200);
-  assert.deepEqual(await (await bob(inbox)).json(), { users: [player], total: 1 });
-  assert.equal((await bob('/api/v1/friends/' + player.id, { action: 'accept' })).status, 200);
+  const pending = await (await bob(inbox)).json() as FriendRequestPage;
+  const requestId = pending.users[0]?.requestId;
+  assert.ok(requestId);
+  assert.deepEqual(pending, { users: [{ ...player, requestId }], total: 1 });
+  assert.equal((await bob('/api/v1/friends/' + player.id, { action: 'accept', requestId })).status, 200);
   assert.deepEqual(await (await bob(standings)).json(), entries);
 
   for (const history of historyUrls) {
