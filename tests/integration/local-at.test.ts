@@ -113,7 +113,9 @@ test('the API registers verified accounts, records scores, and keeps history pri
     assert.equal(unregistered.status, 403);
     await unregistered.json();
   }
-  assert.equal((await bob(users, profile)).status, 201);
+  const registeredBob = await bob(users, profile);
+  assert.equal(registeredBob.status, 201);
+  const other = await registeredBob.json() as { id: number };
   assert.equal((await bob(scores, { ...attempt, userId: player.id })).status, 403);
   const saved = await alice(scores, attempt);
   assert.equal(saved.status, 201);
@@ -121,6 +123,14 @@ test('the API registers verified accounts, records scores, and keeps history pri
   assert.equal(savedScore.userId, player.id);
   const entries = await (await fetch(app.url + scores + '?gameInfo=2026-12-05&start=0&end=10')).json() as { userId: number }[];
   assert.deepEqual(entries.map(entry => entry.userId), [player.id]);
+
+  const standings = scores + '/friends?gameInfo=2026-12-05&start=0&end=10';
+  const inbox = users + '/me/friends?status=incoming&start=0&end=12';
+  assert.deepEqual(await (await bob(standings)).json(), []);
+  assert.equal((await alice('/api/v1/friends/' + other.id, { action: 'request' })).status, 200);
+  assert.deepEqual(await (await bob(inbox)).json(), { users: [player], total: 1 });
+  assert.equal((await bob('/api/v1/friends/' + player.id, { action: 'accept' })).status, 200);
+  assert.deepEqual(await (await bob(standings)).json(), entries);
 
   for (const history of historyUrls) {
     const owner = await alice(history);

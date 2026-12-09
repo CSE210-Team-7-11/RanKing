@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/require-await --
    node:sqlite is synchronous; async keeps the ScoreStorage contract and turns SQLite errors into rejections */
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
-import type { Game, GameId } from '../../shared/games.ts';
+import type { FriendAction, FriendRequestPage, FriendStatus, RequestDirection } from '../../shared/http-api.ts';
+import type { CatalogGame, Game, GameDetails, GameId, GameReview } from '../../shared/games.ts';
 import type { PaginationQuery } from '../../shared/pagination.ts';
 import type {
   LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreComparator, ScoreId, ScoreStorage, User, UserScoresQuery,
@@ -29,10 +30,33 @@ function toEntry({ username, profilePicture, ...score }: ScoreWithProfileRow): L
   return { ...score, user: { id: score.userId, username, profilePicture } };
 }
 
+const gameColumns = `g.id, g.uri, d.details,
+  (SELECT avg(r.rating) FROM reviews r WHERE r.game_id = g.id) AS rating`;
+
+type GameRow = Pick<Game, 'id' | 'uri'> & { details: string | null; rating: number | null };
+
+/** Combine a stored launch target with its listing and current review average. */
+function catalogGame(row: GameRow): CatalogGame {
+  if (row.details === null) throw new Error('Missing catalog details');
+  const details = JSON.parse(row.details) as GameDetails;
+  return { ...details, id: row.id, uri: row.uri, rating: row.rating };
+}
+
+const friendIds = `
+  SELECT higher_user_id FROM friendships WHERE lower_user_id = ?
+  UNION ALL
+  SELECT lower_user_id FROM friendships WHERE higher_user_id = ?
+`;
+
 const schema = `
   CREATE TABLE IF NOT EXISTS games (
     id TEXT PRIMARY KEY,
     uri TEXT NOT NULL
+  ) STRICT;
+
+  CREATE TABLE IF NOT EXISTS game_details (
+    game_id TEXT PRIMARY KEY REFERENCES games (id) ON DELETE CASCADE,
+    details TEXT NOT NULL CHECK (json_valid(details))
   ) STRICT;
 
   CREATE TABLE IF NOT EXISTS users (
@@ -54,6 +78,26 @@ const schema = `
   ) STRICT;
 
   CREATE INDEX IF NOT EXISTS friendships_by_higher_user ON friendships (higher_user_id, lower_user_id);
+
+  CREATE TABLE IF NOT EXISTS friend_requests (
+    sender INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    recipient INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    PRIMARY KEY (sender, recipient),
+    CHECK (sender <> recipient)
+  ) STRICT;
+
+  CREATE INDEX IF NOT EXISTS requests_by_recipient ON friend_requests (recipient, sender);
+
+  CREATE TABLE IF NOT EXISTS reviews (
+    id INTEGER PRIMARY KEY,
+    game_id TEXT NOT NULL REFERENCES games (id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    text TEXT NOT NULL,
+    UNIQUE (game_id, user_id)
+  ) STRICT;
+
+  CREATE INDEX IF NOT EXISTS reviews_by_game ON reviews (game_id, id);
 
   CREATE TABLE IF NOT EXISTS scores (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -84,6 +128,7 @@ export class SqliteScoreStorage implements ScoreStorage {
   readonly #selectScore: StatementSync;
   readonly #selectUserScores: StatementSync;
   readonly #selectAttemptsForLeaderboard: StatementSync;
+  readonly #selectFriendAttempts: StatementSync;
 
   /**
    * Open the database and create any missing score storage tables
@@ -97,7 +142,9 @@ export class SqliteScoreStorage implements ScoreStorage {
     this.#database = new DatabaseSync(path);
     this.#database.exec('PRAGMA foreign_keys = ON');
     this.#database.exec(schema);
-    this.#selectGame = this.#database.prepare('SELECT id, uri FROM games WHERE id = ?');
+    this.#selectGame = this.#database.prepare(`
+      SELECT ${gameColumns} FROM games g LEFT JOIN game_details d ON d.game_id = g.id WHERE g.id = ?
+    `);
     this.#insertUser = this.#database.prepare(
       'INSERT INTO users (username, profile_picture) VALUES (?, ?) RETURNING id',
     );
@@ -112,11 +159,7 @@ export class SqliteScoreStorage implements ScoreStorage {
     this.#selectFriends = this.#database.prepare(`
       SELECT id, username, profile_picture AS profilePicture
       FROM users
-      WHERE id IN (
-        SELECT higher_user_id FROM friendships WHERE lower_user_id = ?
-        UNION ALL
-        SELECT lower_user_id FROM friendships WHERE higher_user_id = ?
-      )
+      WHERE id IN (${friendIds})
       ORDER BY id LIMIT ? OFFSET ?
     `);
     this.#insertScore = this.#database.prepare(`
@@ -129,10 +172,14 @@ export class SqliteScoreStorage implements ScoreStorage {
       WHERE s.user_id = ? AND s.game_id = ? AND s.type = coalesce(?, s.type)
       ORDER BY s.id DESC LIMIT ? OFFSET ?
     `);
-    this.#selectAttemptsForLeaderboard = this.#database.prepare(`
+    const attempts = `
       SELECT ${scoreColumns}, u.username, u.profile_picture AS profilePicture
       FROM scores s JOIN users u ON u.id = s.user_id
       WHERE s.game_id = ? AND s.game_info = ? AND s.type = ?
+    `;
+    this.#selectAttemptsForLeaderboard = this.#database.prepare(attempts);
+    this.#selectFriendAttempts = this.#database.prepare(`
+      ${attempts} AND s.user_id IN (SELECT ? UNION ALL ${friendIds})
     `);
   }
 
@@ -140,19 +187,46 @@ export class SqliteScoreStorage implements ScoreStorage {
    * Store a built-in game's default URI on first registration
    *
    * @param game - Game ID and default iframe entry point
+   * @param details - Supplying listing details publishes or updates the game in the catalog.
    * @throws If no ranking function is registered for the game
    */
-  seedGame(game: Game): void {
+  seedGame(game: Game, details?: GameDetails): void {
     if (!this.#comparators.has(game.id)) throw new Error(`No score comparator registered for game "${game.id}"`);
     this.#database.prepare('INSERT INTO games (id, uri) VALUES (?, ?) ON CONFLICT(id) DO NOTHING')
       .run(game.id, game.uri);
+    if (details) {
+      this.#database.prepare(`
+        INSERT INTO game_details (game_id, details) VALUES (?, ?)
+        ON CONFLICT(game_id) DO UPDATE SET details = excluded.details
+      `).run(game.id, JSON.stringify(details));
+    }
   }
 
   /** {@inheritDoc ScoreStorage.getGame} */
-  async getGame(id: GameId): Promise<Game | null> {
+  async getGame(id: GameId): Promise<Game | CatalogGame | null> {
     if (!this.#comparators.has(id)) return null;
-    const row = this.#selectGame.get(id) as Pick<Game, 'id' | 'uri'> | undefined;
-    return row ? { ...row } : null;
+    const row = this.#selectGame.get(id) as GameRow | undefined;
+    if (!row) return null;
+    return row.details === null ? { id, uri: row.uri } : catalogGame(row);
+  }
+
+  /** {@inheritDoc ScoreStorage.listGames} */
+  async listGames({ start, end }: PaginationQuery): Promise<CatalogGame[]> {
+    const rows = this.#database.prepare(`
+      SELECT ${gameColumns} FROM games g JOIN game_details d ON d.game_id = g.id
+      WHERE g.id IN (SELECT value FROM json_each(?))
+      ORDER BY g.id LIMIT ? OFFSET ?
+    `).all(JSON.stringify([...this.#comparators.keys()]), Math.max(end - start, 0), start) as GameRow[];
+    return rows.map(catalogGame);
+  }
+
+  /** {@inheritDoc ScoreStorage.listReviews} */
+  async listReviews(gameId: GameId, { start, end }: PaginationQuery): Promise<GameReview[]> {
+    const rows = this.#database.prepare(`
+      SELECT u.username AS author, r.rating, r.text FROM reviews r JOIN users u ON u.id = r.user_id
+      WHERE r.game_id = ? ORDER BY r.id DESC LIMIT ? OFFSET ?
+    `).all(gameId, Math.max(end - start, 0), start) as Pick<GameReview, 'author' | 'rating' | 'text'>[];
+    return rows.map(row => ({ ...row }));
   }
 
   /**
@@ -168,15 +242,20 @@ export class SqliteScoreStorage implements ScoreStorage {
   }
 
   /**
-   * Seed an accepted friendship between two existing players
+   * Record a mutual friendship between two existing players
    * @param userId - First player ID
    * @param friendId - Second player ID
    */
-  seedFriendship(userId: User['id'], friendId: User['id']): void {
+  #addFriendship(userId: User['id'], friendId: User['id']): void {
     this.#database.prepare(`
       INSERT INTO friendships (lower_user_id, higher_user_id)
       VALUES (?, ?) ON CONFLICT (lower_user_id, higher_user_id) DO NOTHING
     `).run(Math.min(userId, friendId), Math.max(userId, friendId));
+  }
+
+  /** Seed a mutual friendship between existing players in either order. */
+  seedFriendship(userId: number, friendId: number): void {
+    this.#addFriendship(userId, friendId);
   }
 
   /** {@inheritDoc ScoreStorage.createUser} */
@@ -236,6 +315,63 @@ export class SqliteScoreStorage implements ScoreStorage {
     return rows.map(row => ({ ...row }));
   }
 
+  /** {@inheritDoc ScoreStorage.listRequests} */
+  async listRequests(userId: number, direction: RequestDirection, { start, end }: PaginationQuery): Promise<FriendRequestPage> {
+    const incoming = direction === 'incoming';
+    const owner = incoming ? 'recipient' : 'sender';
+    const other = incoming ? 'sender' : 'recipient';
+    const rows = this.#database.prepare(`
+      SELECT u.id, u.username, u.profile_picture AS profilePicture
+      FROM friend_requests r JOIN users u ON u.id = r.${other}
+      WHERE r.${owner} = ? ORDER BY r.${other} LIMIT ? OFFSET ?
+    `).all(userId, Math.max(end - start, 0), start) as UserRow[];
+    const count = this.#database.prepare(`
+      SELECT count(*) AS total FROM friend_requests WHERE ${owner} = ?
+    `).get(userId) as { total: number };
+    return { users: rows.map(row => ({ ...row })), total: count.total };
+  }
+
+  #friendStatus(userId: number, otherId: number): FriendStatus {
+    const accepted = this.#database.prepare(`
+      SELECT 1 FROM friendships WHERE lower_user_id = ? AND higher_user_id = ?
+    `).get(Math.min(userId, otherId), Math.max(userId, otherId));
+    if (accepted) return 'accepted';
+    const pending = this.#database.prepare(`
+      SELECT sender FROM friend_requests WHERE (sender, recipient) IN ((?, ?), (?, ?))
+    `).get(userId, otherId, otherId, userId);
+    if (!pending) return 'none';
+    return pending.sender === userId ? 'outgoing' : 'incoming';
+  }
+
+  /** {@inheritDoc ScoreStorage.getFriendStatus} */
+  async getFriendStatus(userId: number, otherId: number): Promise<FriendStatus> {
+    return this.#friendStatus(userId, otherId);
+  }
+
+  /** {@inheritDoc ScoreStorage.updateFriendship} */
+  async updateFriendship(userId: number, otherId: number, action: FriendAction): Promise<FriendStatus | null> {
+    if (userId === otherId) return null;
+    // Serialize the status check with the write so simultaneous requests cannot cross.
+    this.#database.exec('BEGIN IMMEDIATE');
+    try {
+      const current = this.#friendStatus(userId, otherId);
+      let result: FriendStatus | null = null;
+      if (action === 'request' && current === 'none') {
+        this.#database.prepare('INSERT INTO friend_requests (sender, recipient) VALUES (?, ?)').run(userId, otherId);
+        result = 'outgoing';
+      } else if (current === 'incoming' && (action === 'accept' || action === 'decline')) {
+        this.#database.prepare('DELETE FROM friend_requests WHERE sender = ? AND recipient = ?').run(otherId, userId);
+        if (action === 'accept') this.#addFriendship(userId, otherId);
+        result = action === 'accept' ? 'accepted' : 'none';
+      }
+      this.#database.exec('COMMIT');
+      return result;
+    } catch (error) {
+      if (this.#database.isTransaction) this.#database.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   /**
    * {@inheritDoc ScoreStorage.saveScore}
    *
@@ -263,12 +399,14 @@ export class SqliteScoreStorage implements ScoreStorage {
    *
    * @throws If the game has no registered score comparator
    */
-  async getLeaderboard({ gameId, gameInfo, type, start, end }: LeaderboardQuery): Promise<LeaderboardEntry[]> {
+  async getLeaderboard({ gameId, gameInfo, type, start, end }: LeaderboardQuery, friendsOf?: number): Promise<LeaderboardEntry[]> {
     const compare = this.#comparators.get(gameId);
     if (!compare) throw new Error(`No score comparator registered for game "${gameId}"`);
 
     const bestByUser = new Map<User['id'], ScoreWithProfileRow>();
-    const attempts = this.#selectAttemptsForLeaderboard.all(gameId, gameInfo, type) as ScoreWithProfileRow[];
+    const attempts = (friendsOf === undefined
+      ? this.#selectAttemptsForLeaderboard.all(gameId, gameInfo, type)
+      : this.#selectFriendAttempts.all(gameId, gameInfo, type, friendsOf, friendsOf, friendsOf)) as ScoreWithProfileRow[];
     for (const row of attempts) {
       const best = bestByUser.get(row.userId);
       if (!best || compare(row, best) < 0) bestByUser.set(row.userId, row);

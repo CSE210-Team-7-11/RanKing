@@ -34,6 +34,11 @@ async function startFixture(t: TestContext, overrides: Partial<RouteStorage> = {
     getLeaderboard: async () => assert.fail('Unexpected getLeaderboard call'),
     listUsers: async () => assert.fail('Unexpected listUsers call'),
     listFriends: async () => assert.fail('Unexpected listFriends call'),
+    listGames: async () => assert.fail('Unexpected listGames call'),
+    listReviews: async () => assert.fail('Unexpected listReviews call'),
+    listRequests: async () => assert.fail('Unexpected listRequests call'),
+    getFriendStatus: async () => assert.fail('Unexpected getFriendStatus call'),
+    updateFriendship: async () => assert.fail('Unexpected updateFriendship call'),
     ...overrides,
   };
   const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration, async () => aliceDid));
@@ -252,4 +257,25 @@ test('the demo can fetch a page of users and the Sudoku game record', async t =>
   const health = await fetch(`${url}/api/health`);
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: 'ok' });
+});
+
+test('the store reads paged listings, instructions and reviews without signing in', async t => {
+  const storage = new SqliteScoreStorage(':memory:', new Map([['points', (a, b) => b.value - a.value]]));
+  const game = { id: 'points', uri: '/points.html' };
+  const details = {
+    title: 'Points', author: 'Test', coverUri: '/cover.svg', tags: ['Daily'],
+    howToPlay: 'Score points.', description: 'A points game.', scoreType: 'points',
+  };
+  storage.seedGame(game, details);
+  const app = await startServer({ host: '127.0.0.1', port: 0 }, createApiHandler(storage, registration));
+  t.after(async () => { await app.close(); storage.close(); });
+  const games = app.url + '/api/v1/games';
+  const listing = { ...game, ...details, rating: null };
+  assert.deepEqual(await (await fetch(games + '?start=0&end=25')).json(), [listing]);
+  assert.deepEqual(await (await fetch(games + '?start=1&end=2')).json(), []);
+  assert.deepEqual(await (await fetch(games + '/points')).json(), listing);
+  assert.deepEqual(await (await fetch(games + '/points/reviews?start=0&end=6')).json(), []);
+  assert.equal((await fetch(games + '/unknown/reviews?start=0&end=6')).status, 404);
+  assert.equal((await fetch(games + '/points/reviews?start=2&end=1')).status, 400);
+  assert.equal((await fetch(games + '?start=0')).status, 400);
 });

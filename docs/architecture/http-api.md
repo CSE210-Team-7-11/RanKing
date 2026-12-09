@@ -5,17 +5,21 @@ The frontend submits scores and retrieves standings through the HTTP API. The AP
 ## Routes
 ![Image representation of the table below, showing the routes as a tree.](../images/http-api-routes.svg)
 
-`<id>`, `<gid>`, and `<type>` are placeholders for a user ID, game ID, and game-defined score type. Dashed arrows lead to optional segments. A request must include every segment leading to its endpoint.
+`<id>`, `<gid>`, and `<type>` are placeholders for a user ID, game ID, and game-defined score type. Dashed arrows lead to optional segments. The solid arrow after `friends` marks a required player ID. A request must include every segment leading to its endpoint.
 
 | Route | GET | POST | PUT | PATCH | DELETE |
 | --- | --- | --- | --- | --- | --- |
 | `/scores[/<gid>]` | Yes | - | - | - | - |
 | `/scores/<gid>/<type>` | Yes | Yes | - | - | Yes |
+| `/scores/<gid>/<type>/friends` | Yes | - | - | - | - |
 | `/users[/<id>]` | Yes | Yes | - | Yes | Yes |
-| `/users/me/friends` | Yes | - | - | - | - |
 | `/users/<id>/<gid>` | Yes | Yes | - | - | Yes |
 | `/users/<id>/<gid>/<type>` | Yes | - | - | - | Yes |
+| `/users/me` | Yes | - | - | - | - |
+| `/users/me/friends` | Yes | - | - | - | - |
+| `/friends/<id>` | Yes | Yes | - | - | - |
 | `/games[/<gid>]` | Yes | Yes | - | - | Yes |
+| `/games/<gid>/reviews` | Yes | - | - | - | - |
 
 To identify the player on a protected HTTP request, request a service token from their AT account provider. Use the ranking API's service DID as `aud` and `app.ranking.account.signIn` as `lxm`. Send the token to the HTTP endpoint in the `Authorization: Bearer <token>` header.
 
@@ -82,6 +86,10 @@ Query parameters:
 
 Both indices must be non-negative integers with `start <= end`. The range applies after filtering and ranking, and returns fewer entries if the leaderboard ends before `end`.
 
+### `GET /api/v1/scores/<gid>/<type>/friends`
+
+Returns the signed-in player's standings among their accepted friends. Supply `gameInfo`, `start` (inclusive) and `end` (exclusive). The server selects the player and their friends before ranking and paging the results.
+
 ### `POST /api/v1/scores/<gid>/<type>`
 
 - Path: [GameScoreTypePath](../../src/shared/http-api.ts).
@@ -138,7 +146,19 @@ Looks up the player's profile by AT account. If the player hasn't signed up, the
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [UserListResponse](../../src/shared/http-api.ts).
 
-Returns the signed-in player's accepted RanKing friends in ascending player ID order. The required `start` and `end` indices use the same inclusive start and exclusive end as the user list. An empty page returns `[]`. If the account has no player profile, the server returns `404 Not Found`.
+Returns the signed-in player's accepted friends in ascending player ID order. Supply `start` (inclusive) and `end` (exclusive). An empty page returns `[]`. If the account has no player profile, the server returns `404 Not Found`.
+
+Use `status=incoming` for requests the player has received or `status=outgoing` for requests they have sent. Both return a [FriendRequestPage](../../src/shared/http-api.ts). Its `users` array covers the requested range and `total` counts all pending requests in that direction.
+
+### `GET /api/v1/friends/<id>`
+
+Returns the signed-in player's relationship to the specified player. The `status` field is `none`, `incoming`, `outgoing` or `accepted`.
+
+### `POST /api/v1/friends/<id>`
+
+Send `{"action":"request"}` to request a friendship. The recipient can send `{"action":"accept"}` or `{"action":"decline"}` using the sender's ID. The response gives the updated `status`. Accepting adds each player to the other's friends list.
+
+The server returns `400` for a self-request, `404` for an unknown player and `409` for a duplicate request or a response without a matching incoming request.
 
 ### `GET /api/v1/users/<id>`
 
@@ -234,7 +254,7 @@ Query parameters:
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [GameListResponse](../../src/shared/http-api.ts).
 
-Returns `Game[]`, containing the requested page of game records.
+Returns a page of [CatalogGame](../../src/shared/games.ts) records in game ID order. Each listing includes the title, author, cover URI, description, tags, score type and average rating. The rating is `null` until the first review.
 
 Query parameters:
 
@@ -260,6 +280,12 @@ Returns the game record, including the entry point to load in its iframe.
 
 - `id`: Game ID.
 - `uri`: Game entry-point URI to assign to the iframe's `src`.
+
+Listed games also include their catalog fields and plain text instructions in `howToPlay`.
+
+### `GET /api/v1/games/<gid>/reviews`
+
+Returns [GameReview](../../src/shared/games.ts) records newest first from `start` (inclusive) to `end` (exclusive). Each review includes the author's username, rating and text. A game with no reviews returns `[]`. An unknown game returns `404 Not Found`.
 
 ### `DELETE /api/v1/games/<gid>`
 
