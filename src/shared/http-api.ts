@@ -62,7 +62,8 @@ export interface CreateGameBody {
 
 /** Score submission with the game and score type supplied by the path */
 export interface SubmitScoreBody {
-  userId: number;
+  /** If supplied, must match the authenticated player's ID. */
+  userId?: number;
   value: number;
   gameInfo: GameInfo;
 }

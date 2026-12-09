@@ -39,7 +39,6 @@
     "@atproto/crypto": "0.5.8",
     "@atproto/oauth-client-browser": "0.5.16",
     "@atproto/pds": "0.5.62",
-    "@atproto/xrpc-server": "0.13.14",
     "@did-plc/server": "0.0.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.1",
@@ -53,5 +52,11 @@
     "typescript": "5.9.3",
     "typescript-eslint": "8.72.2",
     "vite": "8.3.8"
+  },
+  "dependencies": {
+    "@atproto-labs/fetch-node": "0.4.6",
+    "@atproto/oauth-scopes": "0.5.15",
+    "@atproto/identity": "0.5.24",
+    "@atproto/xrpc-server": "0.13.14"
   }
 }

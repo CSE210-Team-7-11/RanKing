@@ -4,7 +4,7 @@ import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import type { Game, GameId } from '../../shared/games.ts';
 import type { PaginationQuery } from '../../shared/pagination.ts';
 import type {
-  LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreComparator, ScoreId, ScoreStorage, User,
+  LeaderboardEntry, LeaderboardQuery, NewScore, Score, ScoreComparator, ScoreId, ScoreStorage, User, UserScoresQuery,
 } from './types.ts';
 
 /** Columns selected by the user queries */
@@ -41,6 +41,11 @@ const schema = `
     profile_picture TEXT
   ) STRICT;
 
+  CREATE TABLE IF NOT EXISTS at_accounts (
+    did TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL UNIQUE REFERENCES users (id)
+  ) STRICT;
+
   CREATE TABLE IF NOT EXISTS scores (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES users (id),
@@ -52,6 +57,7 @@ const schema = `
   ) STRICT;
 
   CREATE INDEX IF NOT EXISTS scores_by_board ON scores (game_id, game_info, type);
+  CREATE INDEX IF NOT EXISTS scores_by_player_game ON scores (user_id, game_id);
 `;
 
 /** SQLite storage for users, score submissions, and leaderboard queries */
@@ -61,9 +67,12 @@ export class SqliteScoreStorage implements ScoreStorage {
   readonly #selectGame: StatementSync;
   readonly #insertUser: StatementSync;
   readonly #selectUser: StatementSync;
+  readonly #selectAtAccount: StatementSync;
+  readonly #insertAtAccount: StatementSync;
   readonly #selectUsers: StatementSync;
   readonly #insertScore: StatementSync;
   readonly #selectScore: StatementSync;
+  readonly #selectUserScores: StatementSync;
   readonly #selectAttemptsForLeaderboard: StatementSync;
 
   /**
@@ -85,6 +94,8 @@ export class SqliteScoreStorage implements ScoreStorage {
     this.#selectUser = this.#database.prepare(
       'SELECT id, username, profile_picture AS profilePicture FROM users WHERE id = ?',
     );
+    this.#selectAtAccount = this.#database.prepare('SELECT user_id AS userId FROM at_accounts WHERE did = ?');
+    this.#insertAtAccount = this.#database.prepare('INSERT INTO at_accounts (did, user_id) VALUES (?, ?)');
     this.#selectUsers = this.#database.prepare(
       'SELECT id, username, profile_picture AS profilePicture FROM users ORDER BY id LIMIT ? OFFSET ?',
     );
@@ -93,6 +104,11 @@ export class SqliteScoreStorage implements ScoreStorage {
       VALUES (?, ?, ?, ?, ?, ?) RETURNING id
     `);
     this.#selectScore = this.#database.prepare(`SELECT ${scoreColumns} FROM scores s WHERE s.id = ?`);
+    this.#selectUserScores = this.#database.prepare(`
+      SELECT ${scoreColumns} FROM scores s
+      WHERE s.user_id = ? AND s.game_id = ? AND s.type = coalesce(?, s.type)
+      ORDER BY s.id DESC LIMIT ? OFFSET ?
+    `);
     this.#selectAttemptsForLeaderboard = this.#database.prepare(`
       SELECT ${scoreColumns}, u.username, u.profile_picture AS profilePicture
       FROM scores s JOIN users u ON u.id = s.user_id
@@ -143,6 +159,39 @@ export class SqliteScoreStorage implements ScoreStorage {
     return row ? { ...row } : null;
   }
 
+  #lookupUserIdByDid(did: string): User['id'] | null {
+    const account = this.#selectAtAccount.get(did) as { userId: User['id'] } | undefined;
+    return account?.userId ?? null;
+  }
+
+  /** {@inheritDoc ScoreStorage.getUserIdByDid} */
+  async getUserIdByDid(did: string): Promise<User['id'] | null> {
+    return this.#lookupUserIdByDid(did);
+  }
+
+  /** {@inheritDoc ScoreStorage.findOrCreateUserByDid} */
+  async findOrCreateUserByDid(did: string, { username, profilePicture }: Omit<User, 'id'>) {
+    const existingId = this.#lookupUserIdByDid(did);
+    if (existingId !== null) return { id: existingId, created: false };
+
+    this.#database.exec('BEGIN IMMEDIATE');
+    try {
+      // Another connection may have registered the account before we acquired the write lock.
+      let userId = this.#lookupUserIdByDid(did);
+      const created = userId === null;
+      if (userId === null) {
+        const user = this.#insertUser.get(username, profilePicture) as { id: number };
+        userId = user.id;
+        this.#insertAtAccount.run(did, userId);
+      }
+      this.#database.exec('COMMIT');
+      return { id: userId, created };
+    } catch (error) {
+      if (this.#database.isTransaction) this.#database.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   /** {@inheritDoc ScoreStorage.listUsers} */
   async listUsers({ start, end }: PaginationQuery): Promise<User[]> {
     const rows = this.#selectUsers.all(Math.max(end - start, 0), start) as UserRow[];
@@ -163,6 +212,12 @@ export class SqliteScoreStorage implements ScoreStorage {
   async getScore(sid: ScoreId): Promise<Score | null> {
     const row = this.#selectScore.get(sid) as ScoreRow | undefined;
     return row ? { ...row } : null;
+  }
+
+  /** {@inheritDoc ScoreStorage.getUserScores} */
+  async getUserScores({ userId, gameId, type, start, end }: UserScoresQuery): Promise<Score[]> {
+    const rows = this.#selectUserScores.all(userId, gameId, type ?? null, Math.max(end - start, 0), start) as ScoreRow[];
+    return rows.map(row => ({ ...row }));
   }
 
   /**

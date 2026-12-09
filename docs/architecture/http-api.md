@@ -16,6 +16,10 @@ The frontend submits scores and retrieves standings through the HTTP API. The AP
 | `/users/<id>/<gid>/<type>` | Yes | - | - | - | Yes |
 | `/games[/<gid>]` | Yes | Yes | - | - | Yes |
 
+To identify the player on a protected HTTP request, request a service token from their AT account provider. Use the ranking API's service DID as `aud` and `app.ranking.account.signIn` as `lxm`. Send the token to the HTTP endpoint in the `Authorization: Bearer <token>` header.
+
+The server returns `401 Unauthorized` if the token is missing or invalid. If it cannot reach the identity service to check the token, it returns `503 Service Unavailable`.
+
 ## Score endpoints
 
 [ADR-0015](../decisions/0015-multiple-scores-per-game.md)
@@ -84,7 +88,7 @@ Both indices must be non-negative integers with `start <= end`. The range applie
 - Response: `201 Created` with the stored [Score](../../src/shared/scores.ts), including its assigned `sid`.
 - `Location`: `/api/v1/scores?sid=<sid>`.
 
-Submits one score for the specified game and score type. The body contains `userId`, `value`, and `gameInfo`. The server assigns `sid` and the submission timestamp and stores the attempt alongside earlier attempts.
+Stores an attempt for the signed-in player. The body contains `value` and `gameInfo`. The server assigns the score ID and submission time. If the player has no profile or supplies another player's `userId`, the server returns `403 Forbidden`.
 
 ### `DELETE /api/v1/scores/<gid>/<type>`
 
@@ -120,7 +124,13 @@ Both indices must be non-negative integers with `start <= end`. The range applie
 - Response: `201 Created` with [User](../../src/shared/scores.ts).
 - `Location`: `/api/v1/users/<id>`.
 
-Creates a user record.
+Creates a player profile for the signed-in AT account. If the player signs up again with the same account, the server returns their existing profile with `200 OK`.
+
+### `GET /api/v1/users/me`
+
+- Response: `200 OK` with [User](../../src/shared/scores.ts).
+
+Looks up the player's profile by AT account. If the player hasn't signed up, the server returns `404 Not Found`.
 
 ### `GET /api/v1/users/<id>`
 
@@ -150,7 +160,8 @@ Deletes the specified user record. Requires permission to delete that user's dat
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [UserScoresResponse](../../src/shared/http-api.ts).
 
-Returns `Score[]`, containing the requested page of the player's scores for the game.
+Returns `Score[]`, containing the requested page of the player's scores for the game, newest first.
+The caller must be signed in. The API returns `403 Forbidden` if the account has no player profile or requests a different player ID. An unknown game returns `404 Not Found`.
 
 Query parameters:
 
@@ -186,7 +197,8 @@ Query parameters:
 - Query: [PaginationQuery](../../src/shared/pagination.ts).
 - Response: `200 OK` with [UserScoresResponse](../../src/shared/http-api.ts).
 
-Returns `Score[]`, containing the requested page of the player's scores for the game and score type.
+Returns `Score[]`, containing the requested page of the player's scores for the game and score type, newest first.
+The same authentication and player ownership checks apply as for the game-wide history.
 
 Query parameters:
 

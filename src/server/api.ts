@@ -1,4 +1,5 @@
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
+import { InvalidCredentialsError, IdentityUnavailableError } from './auth/request.ts';
 import { text } from 'node:stream/consumers';
 
 /** HTTP status, JSON response value, and any headers supplied by the endpoint */
@@ -64,8 +65,7 @@ export function sendJson(
  * Serve an endpoint through a Node HTTP request listener
  *
  * @param handler - Endpoint that supplies the response status, body, and optional headers
- * @returns A listener that responds with 400 for malformed JSON and 500 for unexpected
- * failures while headers can still be sent
+ * @returns A listener that sends JSON results and maps failures to HTTP status codes
  */
 export function adaptEndpoint(handler: EndpointHandler): RequestListener {
   async function respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
@@ -84,6 +84,10 @@ export function adaptEndpoint(handler: EndpointHandler): RequestListener {
       }
       if (error instanceof MalformedJsonError) {
         sendJson(response, 400, { error: error.message });
+      } else if (error instanceof InvalidCredentialsError) {
+        sendJson(response, 401, { error: 'Valid credentials required' }, { 'www-authenticate': 'Bearer' });
+      } else if (error instanceof IdentityUnavailableError) {
+        sendJson(response, 503, { error: 'Identity service unavailable' });
       } else {
         sendJson(response, 500, { error: 'Internal server error' });
       }
