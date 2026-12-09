@@ -1,0 +1,18 @@
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.profile {
+    width: 5vh;
+    height: 5vh;
+}
+
+.profile-pic {
+    width: 4vh;
+    height: 4vh;
+    object-fit: cover;
+    background-color: var(--color-lemon-yellow);
+    border-radius: 50%;
+}

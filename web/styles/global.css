@@ -21,3 +21,13 @@
     --control-padding-inline: 0.875rem;
     --height-bsky-btn: 5vh;
 }
+
+.site-header {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 1rem;
+  min-height: 88px;
+  padding-inline: var(--layout-gutter);
+  background: var(--color-royal-purple);
+  color: var(--color-royal-gold);
+}
