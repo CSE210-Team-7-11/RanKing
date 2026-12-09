@@ -1,0 +1,108 @@
+@import url("./sunburst.css");
+
+body {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--color-royal-purple);
+}
+
+.sunburst {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+main {
+  width: min(92vw, 29rem);
+  padding: 2rem 0;
+  text-align: center;
+}
+
+.brand {
+  display: block;
+  width: 68%;
+  margin: 0 auto 2rem;
+  background: var(--color-royal-gold);
+  mask: url("../assets/logo-black.svg") center / contain no-repeat;
+}
+
+.brand img {
+  display: block;
+  width: 100%;
+  opacity: 0;
+}
+
+section {
+  background: #fcfaff;
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+  border-radius: 1.4rem;
+  box-shadow: 0 7px #421171;
+}
+
+h1 {
+  font: 400 clamp(1.9rem, 7vw, 2.4rem) var(--font-heading);
+  margin: 0 0 1.5rem;
+}
+
+form {
+  display: grid;
+  gap: 1.25rem;
+  text-align: left;
+}
+
+label {
+  font-weight: bold;
+}
+
+input, button {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: .75rem 1rem;
+  border-radius: .75rem;
+}
+
+input {
+  margin-top: .4rem;
+  border: 1px solid #baa8cf;
+}
+
+small {
+  display: block;
+  color: #644f78;
+  line-height: 1.5;
+  margin-top: .4rem;
+}
+
+button {
+  background: #0864cb;
+  color: white;
+  border: 0;
+  font-weight: bold;
+}
+
+button:hover { background: #074f9d; }
+
+p { margin: 0; }
+p:empty { display: none; }
+
+.account-options {
+  margin-top: 1.5rem;
+  min-height: 1.4rem;
+  font-size: .95rem;
+}
+
+#switch a {
+  color: var(--color-royal-purple);
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.back {
+  display: inline-block;
+  margin-top: 1.25rem;
+  padding: .75rem;
+  color: white;
+}
+
+.back:hover { text-decoration: underline; }

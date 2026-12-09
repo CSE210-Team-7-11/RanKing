@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store | RanKing</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo-icon.svg">
+    <link rel="preload" href="/fonts/pt-sans-caption.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/bowlby-one-sc.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/protest-strike.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./global.css">
+    <link rel="stylesheet" href="./store.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="index.html"><img src="assets/icons/logo-black.svg" alt="RanKing"></a>
+        <nav class="primary-nav" aria-label="Main navigation">
+            <a href="leaderboard.html" title="Leaderboard"><img src="assets/icons/crown-lavender.svg" alt="Leaderboard"></a>
+            <a href="library.html" title="Library"><img src="assets/icons/library-lavender.svg" alt="Library"></a>
+            <a href="store.html" title="Store" aria-current="page"><img src="assets/icons/store-purple.svg" alt="Store"></a>
+        </nav>
+        <a class="user-profile" data-account-pending href="profile.html" aria-label="Profile" title="Profile"><span class="username">Checking account...</span><img src="./assets/knight.svg" alt=""></a>
+    </header>
+
+    <main>
+        <header class="page-header">
+            <h1>Store</h1>
+            <div class="page-header-tools">
+                <search>
+                    <form class="page-search-form">
+                        <label for="game-search">Search games</label>
+                        <input id="game-search" type="search" placeholder="Search games">
+                    </form>
+                </search>
+                <nav class="layout-toggle" aria-label="Layout options">
+                    <span class="layout-toggle-indicator" aria-hidden="true"></span>
+                    <button type="button" data-layout-toggle="list" aria-label="List view" aria-pressed="false"><img src="assets/icons/list-purple.svg" alt=""></button>
+                    <button type="button" data-layout-toggle="grid" aria-label="Grid view" aria-pressed="true"><img src="assets/icons/card-lavender.svg" alt=""></button>
+                </nav>
+            </div>
+        </header>
+
+        <section aria-label="Store games">
+            <p class="store-status" role="status" aria-live="polite"></p>
+            <ul class="store-list" data-store-list></ul>
+            <nav class="store-pagination" aria-label="Store pages" hidden>
+                <button type="button" data-store-previous disabled>Previous</button>
+                <span data-store-page></span>
+                <button type="button" data-store-next disabled>Next</button>
+            </nav>
+            <template id="store-game-template">
+                <li>
+                    <article class="store-game">
+                        <img class="game-cover" src="assets/icons/game-placeholder.svg" alt="" data-game-cover>
+                        <section class="game-details">
+                            <header>
+                                <h2 data-game-title>Game title</h2>
+                                <button type="button" aria-label="Add game to library" data-add-to-library><img src="assets/icons/plus.svg" alt=""></button>
+                            </header>
+                            <p class="game-author" data-game-author>Game creator</p>
+                            <p class="game-rating" data-game-rating>Not rated</p>
+                            <ul class="game-tags" data-game-tags></ul>
+                        </section>
+                        <div class="game-actions"><a class="action" href="game.html">Play</a>
+                        <button class="game-expand" type="button" data-open-details>View details</button></div>
+                    </article>
+                </li>
+            </template>
+        </section>
+    </main>
+    <dialog class="game-dialog" aria-labelledby="dialog-title" data-game-dialog>
+        <article class="game-dialog-content">
+            <header class="game-dialog-header">
+                <h2 id="dialog-title" data-dialog-title></h2>
+                <button class="dialog-close" type="button" aria-label="Close game details" data-close-dialog>&times;</button>
+            </header>
+            <p class="game-dialog-author" data-dialog-author></p>
+            <p class="game-dialog-rating" data-dialog-rating></p>
+            <ul class="game-tags" data-dialog-tags></ul>
+            <p data-dialog-description></p>
+            <a class="action" href="game.html">Play</a>
+            <section class="game-reviews" aria-labelledby="reviews-heading">
+                <h3 id="reviews-heading">Reviews</h3>
+                <ul class="review-list" data-review-list></ul>
+                <nav class="review-pagination" aria-label="Review pages" hidden>
+                    <button type="button" data-review-previous disabled>Previous</button>
+                    <span data-review-page></span>
+                    <button type="button" data-review-next disabled>Next</button>
+                </nav>
+            </section>
+        </article>
+    </dialog>
+    <script type="module" src="./layout-toggle.ts"></script>
+    <script type="module" src="./store.ts"></script>
+    <footer class="site-footer">
+        <a href="https://github.com/CSE210-Team-7-11/RanKing" target="_blank">GitHub</a>
+        <a href="mailto:team711@example.com">Contact Us</a>
+        <p>Team 7/11 2026</p>
+    </footer>
+    <script type="module" src="./scripts/friends.ts"></script>
+</body>
+</html>

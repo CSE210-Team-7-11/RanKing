@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create account | RanKing</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo-icon.svg">
+    <link rel="preload" href="/fonts/pt-sans-caption.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/protest-strike.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./styles/global.css">
+    <link rel="stylesheet" href="./styles/signup.css">
+</head>
+<body>
+    <div class="sunburst" aria-hidden="true"></div>
+    <main>
+        <a class="brand" href="/" aria-label="RanKing home"><img src="./assets/logo-black.svg" alt="RanKing"></a>
+        <section>
+            <h1>Create your account</h1>
+            <form>
+                <div id="player-field">
+                    <label for="player">Username</label>
+                    <input id="player" autocomplete="nickname" required aria-describedby="player-help">
+                    <small id="player-help">This is the name other players see on the leaderboard.</small>
+                </div>
+                <div id="handle-field">
+                    <label for="handle">Bluesky handle</label>
+                    <input id="handle" placeholder="name.bsky.social" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+                </div>
+                <p role="alert"></p>
+                <button type="submit" disabled>Continue with Bluesky</button>
+            </form>
+            <div class="account-options">
+                <span data-account-status role="status">Checking your account...</span>
+                <p id="switch" hidden>Already have an account? <a href="signup.html?signin">Sign in</a></p>
+            </div>
+        </section>
+        <a class="back" href="/">Back to home</a>
+    </main>
+    <script type="module" src="./signup.ts"></script>
+</body>
+</html>
