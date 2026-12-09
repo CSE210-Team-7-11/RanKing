@@ -87,13 +87,25 @@ async function load() {
   }
 }
 
-friends.checked = location.hash === '#friends';
-date.value = date.max = new Date().toISOString().slice(0, 10);
-select.onchange = date.onchange = friends.onchange = () => {
+function resetPage() {
   page = 0;
   if (!date.value) date.value = date.max;
-  void load();
+  if (games.length) void load();
+}
+
+friends.checked = location.hash === '#friends';
+date.value = date.max = new Date().toISOString().slice(0, 10);
+select.onchange = date.onchange = resetPage;
+friends.onchange = () => {
+  const url = new URL(location.href);
+  url.hash = friends.checked ? 'friends' : '';
+  history.pushState(null, '', url);
+  resetPage();
 };
+window.addEventListener('hashchange', () => {
+  friends.checked = location.hash === '#friends';
+  resetPage();
+});
 prev.onclick = () => { page--; void load(); };
 next.onclick = () => { page++; void load(); };
 message('Loading games...');
