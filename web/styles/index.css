@@ -1,3 +1,9 @@
+@keyframes shimmer {
+    to {
+        background-position-x: 0%
+    }
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -5,64 +11,123 @@
 }
 
 body {
-    height: fit-content;
+    height: 100vh;
     background-color: var(--color-light-lavender);
     font-family: var(--font-body);
 }
 
+nav {
+    display: flex;
+    width: 80%;
+    background-color: var(--color-royal-purple);
+    align-items: end;
+
+    .join-btn {
+        width: 40%;
+        height: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-evenly;
+        text-decoration: none;
+        border: solid 0.1rem var(--color-bsky);
+        border-radius: var(--control-padding-block);
+        padding: var(--control-padding-block) var(--control-padding-inline);
+        margin: var(--control-padding-inline) var(--control-padding-inline) var(--control-padding-inline) 0;
+    }
+}
+
+#bsky-join {
+    height: inherit;
+    background-color: var(--color-bsky);
+    p {
+        color: white;
+        font-family: var(--font-body);
+    }
+    img {
+        height: 1.2rem; 
+        background: var(--color-bsky);
+        padding: 0 var(--control-padding-inline);
+        border-color: var(--color-bsky);
+    }
+}
+
+#guest-join {
+    height: inherit;
+    color: var(--color-royal-purple);
+    background: var(--color-light-lavender);
+    font-family: var(--font-body);
+    border-color: var(--color-light-lavender);
+}
+
 .banner {
     display: grid;
-    grid-template-rows: 1fr 1fr auto 1fr;
+    grid-template-rows: 3fr 1fr;
     height: fit-content;
 
 
     color: var(--color-royal-gold);
     background-color: var(--color-royal-purple);
 
-    padding: 1rem;
+    padding: var(--layout-gutter);
 
-    > p {
-        color: var(--color-light-lavender);
-        font-family: var(--font-heading);
-        font-size: 4rem;
-        span {
-            color: transparent;
-            background: var(--gradient-shine);
-            background-clip: text;
+    section {
+        > p {
+            color: var(--color-light-lavender);
+            font-family: var(--font-heading);
+            font-size: 4rem;
+            span {
+                color: transparent;
+                background: var(--gradient-shine);
+                background-clip: text;
+            }
         }
     }
+    
 
+    .brand {
+        width: 80%;
+        position: relative;
+        isolation: isolate;
+        display: inline-flex;
+        align-items: center;
+        flex: 0 0 auto;
+        color: var(--color-royal-gold);
+        background: var(--gradient-shine);
+        background-size: auto;
+        mask: url(../assets/logo-black.svg) center / contain no-repeat; 
+        font-size: 1.6rem;
+        font-weight: 700;
+    }
+
+    .brand::after {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        background: var(--gradient-shine);
+        background-position: 34% 50%;
+        background-size: 200% 100%;
+        content: "";
+        pointer-events: none;
+        mask: url("./assets/logo-black.svg") center / contain no-repeat;
+    }
+
+    .brand:hover {
+        background-position-x: 150%;
+        background-size: 300%;
+        animation: shimmer 1.5s 10 linear;
+    }
 
     .logo-title {
-        color: red;
-        background-size: 300%;
-        background-position-x: 100%;
-        animation: shimmer 1s 10 linear;
-    }
-
-    .join-btn {
-        display: flex;
-        align-items: center;
-        margin: 0 var(--control-padding-inline);
-        p {
-            color: var(--color-light-lavender);
-            font-family: var(--font-body);
-            margin: 0 var(--control-padding-inline) 0 0 ;
-        }
-        img {
-            height: 5vh;
-            background: var(--color-bsky);
-            padding: var(--control-padding-block) var(--control-padding-inline);
-            border: solid 0.1rem var(--color-bsky);
-            border-radius: var(--control-padding-block);
-        }
+        visibility: hidden;
+        width: 100%;
     }
 }
 
 main {
     display: grid;
-    grid-template-rows: 2fr 2fr 2fr 2fr 1fr;
+    grid-template-rows: auto;
     padding: 1rem;
+    height: auto;
 }
 
 footer {
@@ -79,13 +144,5 @@ footer {
     a:link, a:visited {
         color: var(--color-light-lavender);
         text-decoration: none;
-    }
-}
-
-
-
-@keyframes shimmer {
-    to {
-        background-position-x: 0%
     }
 }
