@@ -10,7 +10,7 @@ Frontend sources belong under `web/` and TypeScript server sources under `src/se
 
 The [toolchain reference](docs/architecture/development-toolchain.md) describes the tools used in this repository.
 
-Use Node.js 24 and npm. With nvm, select the project version by running `nvm use` in the repository root. Install the locked dependencies and run the checks:
+For local development, use the latest Node.js 24 release. If you use nvm, run `nvm use` from the repository root. Then install the dependencies and run the checks.
 
 ```sh
 npm ci

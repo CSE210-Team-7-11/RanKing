@@ -41,7 +41,6 @@ function stop(): Promise<void> {
 }
 
 try {
-  if (process.versions.node.split('.')[0] !== '24') throw new Error('Use Node.js 24 (see .nvmrc)');
   const entry = application ? await serverEntry() : undefined;
   if (application) await checkFrontend();
   network = await startNetwork(testing ? [0, 0, 0] : undefined);
