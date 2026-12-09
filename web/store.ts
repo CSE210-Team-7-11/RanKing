@@ -27,6 +27,8 @@ const dialogAuthor = requiredElement<HTMLElement>('[data-dialog-author]');
 const dialogRating = requiredElement<HTMLElement>('[data-dialog-rating]');
 const dialogTags = requiredElement<HTMLUListElement>('[data-dialog-tags]');
 const dialogDescription = requiredElement<HTMLElement>('[data-dialog-description]');
+const dialogLibrary = requiredElement<HTMLButtonElement>('[data-dialog-library]');
+const reviewStatus = requiredElement<HTMLElement>('[data-review-status]');
 const reviewList = requiredElement<HTMLUListElement>('[data-review-list]');
 const reviewPagination = requiredElement<HTMLElement>('.review-pagination');
 const previousReviewPage = requiredElement<HTMLButtonElement>('[data-review-previous]');
@@ -48,6 +50,15 @@ function populateTags(list: HTMLUListElement, tags: string[]): void {
     item.textContent = tag;
     return item;
   }));
+}
+
+/** Update library membership without changing the player's saved scores. */
+function setInLibrary(game: CatalogGame, added: boolean) {
+  const key = 'library:' + game.id;
+  if (added) localStorage.setItem(key, '1');
+  else localStorage.removeItem(key);
+  renderStore();
+  status.textContent = game.title + (added ? ' added to your library.' : ' removed from your library.');
 }
 
 function renderStore(): void {
@@ -93,10 +104,8 @@ function renderStore(): void {
     } else {
       addButton.textContent = '+ Add to library';
       addButton.onclick = () => {
-        localStorage.setItem(key, '1');
-        renderStore();
-        status.textContent = game.title + ' added to your library.';
-        storeList.querySelector<HTMLButtonElement>('[data-add-to-library]')?.focus();
+        setInLibrary(game, true);
+        storeList.querySelector<HTMLButtonElement>(`[data-game-id="${CSS.escape(game.id)}"] [data-add-to-library]`)?.focus();
       };
     }
     storeList.append(card);
@@ -113,15 +122,12 @@ function renderStore(): void {
 
 let reviewRequest = 0;
 
-async function renderReviews(game: CatalogGame) {
+async function renderReviews(game: CatalogGame, page = 0) {
   const id = ++reviewRequest;
-  const start = currentReviewPage * REVIEW_PAGE_SIZE;
-  const notice = document.createElement('li');
-  if (!dialog.open) {
-    reviewPagination.hidden = true;
-    notice.textContent = 'Loading reviews...';
-    reviewList.replaceChildren(notice);
-  }
+  const start = page * REVIEW_PAGE_SIZE;
+  const canGoBack = !previousReviewPage.disabled;
+  const canGoForward = !nextReviewPage.disabled;
+  reviewStatus.textContent = 'Loading reviews...';
   reviewList.setAttribute('aria-busy', 'true');
   previousReviewPage.disabled = nextReviewPage.disabled = true;
   let reviews: Review[];
@@ -133,13 +139,19 @@ async function renderReviews(game: CatalogGame) {
     if (!Array.isArray(reviews)) throw new Error();
   } catch {
     if (id !== reviewRequest) return;
-    reviewPagination.hidden = true;
     reviewList.removeAttribute('aria-busy');
-    notice.textContent = 'Could not load reviews.';
-    reviewList.replaceChildren(notice);
+    previousReviewPage.disabled = !canGoBack;
+    nextReviewPage.disabled = !canGoForward;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Try again';
+    retry.onclick = () => { void renderReviews(game, page); };
+    reviewStatus.replaceChildren('Could not load reviews. ', retry);
     return;
   }
   if (id !== reviewRequest) return;
+  currentReviewPage = page;
+  reviewStatus.textContent = '';
   reviewList.removeAttribute('aria-busy');
   reviewList.replaceChildren();
   if (reviews.length === 0) {
@@ -167,6 +179,10 @@ async function renderReviews(game: CatalogGame) {
 function openGameDetails(game: CatalogGame): void {
   selectedGame = game;
   currentReviewPage = 0;
+  reviewList.replaceChildren();
+  reviewPagination.hidden = true;
+  previousReviewPage.disabled = nextReviewPage.disabled = true;
+  dialogLibrary.textContent = localStorage.getItem('library:' + game.id) ? 'Remove from library' : 'Add to library';
   dialogTitle.textContent = game.title;
   dialogAuthor.textContent = `By ${game.author}`;
   dialogRating.textContent = `Average rating: ${formattedRating(game.rating)}`;
@@ -179,10 +195,17 @@ function openGameDetails(game: CatalogGame): void {
   dialog.showModal();
 }
 
+dialogLibrary.onclick = () => {
+  if (!selectedGame) return;
+  const add = !localStorage.getItem('library:' + selectedGame.id);
+  setInLibrary(selectedGame, add);
+  dialogLibrary.textContent = add ? 'Remove from library' : 'Add to library';
+};
+
 searchInput.addEventListener('input', () => {
   const query = searchInput.value.trim().toLocaleLowerCase();
   visibleGames = games.filter(game =>
-    `${game.title} ${game.author} ${game.tags.join(' ')}`
+    `${game.title} ${game.author} ${game.description} ${game.tags.join(' ')}`
       .toLocaleLowerCase()
       .includes(query),
   );
@@ -211,15 +234,13 @@ dialog.addEventListener('click', event => {
 
 previousReviewPage.addEventListener('click', () => {
   if (selectedGame && currentReviewPage > 0) {
-    currentReviewPage -= 1;
-    void renderReviews(selectedGame);
+    void renderReviews(selectedGame, currentReviewPage - 1);
   }
 });
 
 nextReviewPage.addEventListener('click', () => {
   if (selectedGame && !nextReviewPage.disabled) {
-    currentReviewPage += 1;
-    void renderReviews(selectedGame);
+    void renderReviews(selectedGame, currentReviewPage + 1);
   }
 });
 

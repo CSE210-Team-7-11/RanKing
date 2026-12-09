@@ -60,7 +60,7 @@ body[data-layout="list"] .game-grid > li {
   display: grid;
   grid-template: "image image" auto
     "title play" auto
-    "creator play" auto
+    "creator remove" auto
     / minmax(0, 1fr) auto;
   align-items: center;
   gap: 0 .75rem;
@@ -73,7 +73,7 @@ body[data-layout="list"] .game-grid > li {
 
 body[data-layout="list"] .game-card {
   grid-template: "image title play" auto
-    "image creator play" auto
+    "image creator remove" auto
     / 48px minmax(0, 1fr) auto;
 }
 
@@ -117,6 +117,21 @@ body[data-layout="list"] .game-cover {
 
 .game-card-play {
   grid-area: play;
+}
+
+.game-card-remove {
+  position: relative;
+  z-index: 1;
+  grid-area: remove;
+  min-height: 2.75rem;
+  padding: .5rem;
+  border: 0;
+  color: var(--color-royal-purple);
+  background: transparent;
+}
+
+.game-card-remove:hover {
+  text-decoration: underline;
 }
 
 .library-status:empty {

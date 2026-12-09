@@ -11,6 +11,7 @@ const select = document.querySelector<HTMLSelectElement>('#score-filter')!;
 const size = 10;
 let games: CatalogGame[] = [];
 let current = 0;
+let guestHistory: GuestTime[] | undefined;
 
 async function load(reset = false) {
   const game = games.find(entry => entry.id === select.value);
@@ -35,7 +36,8 @@ async function load(reset = false) {
       scores = await response.json();
     } else {
       // Guest times saved before the game selector was added all belong to Sudoku.
-      scores = guestTimes().filter(score => (score.gameId ?? 'sudoku') === game.id &&
+      if (reset || !guestHistory) guestHistory = guestTimes();
+      scores = guestHistory.filter(score => (score.gameId ?? 'sudoku') === game.id &&
         (!score.type || score.type === game.scoreType)).slice(start, start + size + 1);
     }
     if (id !== current) return;

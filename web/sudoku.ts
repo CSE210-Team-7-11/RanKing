@@ -147,6 +147,9 @@ function syncCell(index: number): void {
     }
 
     input.value = puzzle[index] === null ? "" : String(puzzle[index]);
+    const digits = [...(notes[index] ?? [])].sort();
+    if (digits.length) input.setAttribute("aria-description", "Notes: " + digits.join(", "));
+    else input.removeAttribute("aria-description");
     notesElement.replaceChildren();
     for (let digit = 1; digit <= 9; digit += 1) {
         const note = document.createElement("span");
@@ -392,6 +395,7 @@ function startNewGame(): void {
         status.textContent = "";
         renderBoard();
         renderNumberPad();
+        window.parent.postMessage({ type: "sudoku-started", seed: dailySeed }, "*");
         updateControls();
         updateTimer();
         if (timerInterval !== undefined) {

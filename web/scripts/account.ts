@@ -6,13 +6,16 @@ let session: Session | undefined;
 let service: { audience: string; method: string };
 
 async function connect() {
-  const [{ BrowserOAuthClient }, { rankingRegistration }] = await Promise.all([
+  const [{ BrowserOAuthClient, atprotoLoopbackClientMetadata, oauthClientMetadataSchema }, { rankingRegistration }] = await Promise.all([
     import('@atproto/oauth-client-browser'), import('../../src/shared/account-auth.ts'),
   ]);
   const registration = rankingRegistration(location.origin);
   service = registration.service;
-  const client = await BrowserOAuthClient.load({
-    clientId: registration.metadata.client_id,
+  const metadata = registration.metadata;
+  const client = new BrowserOAuthClient({
+    clientMetadata: location.protocol === 'http:'
+      ? atprotoLoopbackClientMetadata(metadata.client_id)
+      : oauthClientMetadataSchema.parse(metadata),
     handleResolver: 'https://bsky.social',
     allowHttp: location.protocol === 'http:',
   });
@@ -61,7 +64,7 @@ export async function createPlayer(username: string): Promise<User> {
   return response.json();
 }
 
-/** Return null for guests and undefined while redirecting to another page. */
+/** Return a profile, null for a guest or unregistered account, or undefined during a redirect. */
 async function restore(): Promise<User | null | undefined> {
   const { client } = await connection;
   const result = await client.init();
@@ -76,6 +79,10 @@ async function restore(): Promise<User | null | undefined> {
   } else {
     const response = await request('users/me');
     if (response.status === 404) {
+      const error = await response.json().catch(() => null);
+      if (error?.error !== 'No player registered for this account') {
+        throw new Error('Could not load your profile.');
+      }
       if (callback || location.pathname.endsWith('/profile.html')) {
         location.replace('/signup.html');
         return;

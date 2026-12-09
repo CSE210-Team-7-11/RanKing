@@ -31,7 +31,6 @@ async function page(status: List, start: number, size = fullPage) {
   if (accepted && Array.isArray(data)) {
     return { users: data.slice(0, size), hasNext: data.length > size };
   }
-  // Servers that ignore the status filter return the accepted friends array.
   if (!Array.isArray(data?.users) || !Number.isSafeInteger(data.total)) {
     throw new Error('Expected a filtered page of friend requests.');
   }

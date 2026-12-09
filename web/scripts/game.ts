@@ -6,9 +6,15 @@ const frame = document.querySelector<HTMLIFrameElement>('#game-frame')!;
 const loading = document.querySelector<HTMLElement>('#game-loading')!;
 const result = document.querySelector<HTMLElement>('#result')!;
 const date = document.querySelector('time')!;
-const today = new Date();
-date.dateTime = today.toISOString().slice(0, 10);
-date.textContent = today.toLocaleDateString('en-US', { dateStyle: 'full', timeZone: 'UTC' });
+const dayLength = 86_400_000;
+let puzzleDay: number | undefined;
+
+function showDay(day: Date) {
+  date.dateTime = day.toISOString().slice(0, 10);
+  date.textContent = day.toLocaleDateString('en-US', { dateStyle: 'full', timeZone: 'UTC' });
+}
+
+showDay(new Date());
 
 let game: CatalogGame;
 
@@ -41,8 +47,16 @@ window.addEventListener('message', async event => {
   if (event.source !== frame.contentWindow || event.origin !== 'null') return;
   let data = event.data;
   if (game?.id === 'sudoku') {
-    if (data?.type !== 'sudoku-solved' || data.seed !== Math.floor(today.getTime() / 86400000) ||
+    if (data?.type === 'sudoku-started') {
+      const currentDay = Math.floor(Date.now() / dayLength);
+      if (data.seed !== currentDay && data.seed !== currentDay - 1) return;
+      puzzleDay = data.seed;
+      showDay(new Date(data.seed * dayLength));
+      return;
+    }
+    if (data?.type !== 'sudoku-solved' || puzzleDay === undefined || data.seed !== puzzleDay ||
         !Number.isSafeInteger(data.scoreSeconds) || data.scoreSeconds < 0) return;
+    puzzleDay = undefined;
     data = { type: 'game-score', value: data.scoreSeconds, gameInfo: date.dateTime };
   }
   if (!game || data?.type !== 'game-score' || !Number.isFinite(data.value) ||

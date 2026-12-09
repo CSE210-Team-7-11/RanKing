@@ -78,9 +78,13 @@
             <p class="game-dialog-rating" data-dialog-rating></p>
             <ul class="game-tags" data-dialog-tags></ul>
             <p data-dialog-description></p>
-            <a class="action" href="game.html">Play</a>
+            <div class="game-actions">
+                <a class="action" href="game.html">Play</a>
+                <button type="button" data-dialog-library>Add to library</button>
+            </div>
             <section class="game-reviews" aria-labelledby="reviews-heading">
                 <h3 id="reviews-heading">Reviews</h3>
+                <div data-review-status role="status"></div>
                 <ul class="review-list" data-review-list></ul>
                 <nav class="review-pagination" aria-label="Review pages" hidden>
                     <button type="button" data-review-previous disabled>Previous</button>

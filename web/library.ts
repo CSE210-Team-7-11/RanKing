@@ -42,10 +42,11 @@ function renderLibrary(entries: CatalogGame[]): void {
     const card = gameTemplate.content.cloneNode(true) as DocumentFragment;
     const cover = card.querySelector<HTMLImageElement>('[data-game-cover]');
     const playLink = card.querySelector<HTMLAnchorElement>('[data-game-play]');
+    const remove = card.querySelector<HTMLButtonElement>('[data-game-remove]');
     const title = card.querySelector<HTMLElement>('[data-game-title]');
     const creator = card.querySelector<HTMLElement>('[data-game-creator]');
 
-    if (!cover || !playLink || !title || !creator) {
+    if (!cover || !playLink || !remove || !title || !creator) {
       throw new Error('The library game template is missing required fields.');
     }
 
@@ -53,6 +54,23 @@ function renderLibrary(entries: CatalogGame[]): void {
     playLink.href = gameLink(entry);
     cover.alt = `Cover for ${entry.title}`;
     playLink.setAttribute('aria-label', 'Play ' + entry.title);
+
+    remove.setAttribute('aria-label', 'Remove ' + entry.title + ' from library');
+    remove.onclick = () => {
+      const index = Array.from(gameGrid.querySelectorAll('[data-game-remove]')).indexOf(remove);
+      localStorage.removeItem('library:' + entry.id);
+      library = library.filter(game => game.id !== entry.id);
+      ids.delete(entry.id);
+      if (!ids.size) {
+        gameGrid.replaceChildren();
+        showEmptyLibrary();
+        requiredElement<HTMLAnchorElement>('.empty-library a').focus();
+        return;
+      }
+      filterLibrary();
+      const remaining = gameGrid.querySelectorAll<HTMLButtonElement>('[data-game-remove]');
+      (remaining[index] ?? remaining[index - 1] ?? searchInput).focus();
+    };
 
     title.textContent = entry.title;
     creator.textContent = entry.author;
@@ -66,30 +84,37 @@ function renderLibrary(entries: CatalogGame[]): void {
   }
 }
 
-const ids = Object.keys(localStorage)
-  .filter(key => key.startsWith('library:'))
-  .map(key => key.slice('library:'.length));
-const empty = ids.length === 0;
-requiredElement<HTMLElement>('.empty-library').hidden = !empty;
-requiredElement<HTMLElement>('.page-header-tools').hidden = empty;
-requiredElement<HTMLElement>('[aria-labelledby="games-heading"]').hidden = empty;
-if (empty) {
+function showEmptyLibrary() {
+  requiredElement<HTMLElement>('.page-header-tools').hidden = true;
+  requiredElement<HTMLElement>('[aria-labelledby="games-heading"]').hidden = true;
+  requiredElement<HTMLElement>('.empty-library').hidden = false;
   requiredElement('.empty-library h2').textContent = nextMessage('library:empty', emptyLibraryMessages);
+}
+
+const ids = new Set(Object.keys(localStorage)
+  .filter(key => key.startsWith('library:'))
+  .map(key => key.slice('library:'.length)));
+if (!ids.size) {
+  showEmptyLibrary();
 } else {
+  requiredElement<HTMLElement>('.page-header-tools').hidden = false;
+  requiredElement<HTMLElement>('[aria-labelledby="games-heading"]').hidden = false;
   searchInput.disabled = true;
   libraryStatus.textContent = 'Loading games...';
-  void Promise.allSettled(ids.map(getGame)).then(results => {
+  void Promise.allSettled([...ids].map(getGame)).then(results => {
     library = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
     searchInput.disabled = !library.length;
     renderLibrary(library);
-    if (library.length < ids.length) libraryStatus.textContent = 'Some games could not load. Refresh to try again.';
+    if (library.length < ids.size) libraryStatus.textContent = 'Some games could not load. Refresh to try again.';
   });
 }
 
-searchInput.addEventListener('input', () => {
+function filterLibrary() {
   const query = searchInput.value.trim().toLocaleLowerCase();
   const filtered = library.filter(({ title, author }) =>
     `${title} ${author}`.toLocaleLowerCase().includes(query),
   );
   renderLibrary(filtered);
-});
+}
+
+searchInput.addEventListener('input', filterLibrary);
