@@ -6,14 +6,16 @@ import type { PaginationQuery } from '../shared/pagination.ts';
 import { readJsonBody, type EndpointHandler } from './api.ts';
 import type { NewScore, ScoreStorage } from './storage/types.ts';
 
-const scorePath = /^\/api\/v1\/scores\/([^/]+)\/([^/]+)$/;
-const gamePath = /^\/api\/v1\/games\/([^/]+)$/;
+const scorePath = /^\/api\/v1\/scores\/([^/]+)\/([^/]+)(\/friends)?$/;
+const gamePath = /^\/api\/v1\/games\/([^/]+)(\/reviews)?$/;
+const friendPath = /^\/api\/v1\/friends\/([^/]+)$/;
 const userScoresPath = /^\/api\/v1\/users\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/;
 /** Storage operations used by the HTTP routes */
 type ApiStorage = Pick<
   ScoreStorage,
-  'getGame' | 'getUser' | 'findOrCreateUserByDid' | 'getUserIdByDid' |
-  'listUsers' | 'getScore' | 'getUserScores' | 'saveScore' | 'getLeaderboard'
+  'hasGame' | 'getGame' | 'getUser' | 'findOrCreateUserByDid' | 'getUserIdByDid' |
+  'listGames' | 'listReviews' | 'listRequests' | 'getFriendStatus' | 'updateFriendship' |
+  'listUsers' | 'listFriends' | 'getScore' | 'getUserScores' | 'saveScore' | 'getLeaderboard'
 >;
 
 /**
@@ -83,6 +85,8 @@ function parsePagination(params: URLSearchParams): PaginationQuery | null {
   return start === null || end === null || start > end ? null : { start, end };
 }
 
+const catalogPageLimit = 100;
+const oversizedPage = { status: 400, value: { error: 'Expected at most ' + catalogPageLimit + ' entries' } };
 const invalidPage = { status: 400, value: { error: 'Expected whole numbers with 0 <= start <= end' } };
 
 /**
@@ -121,6 +125,46 @@ export function createApiHandler(
       return { status: 200, value: await storage.getUser(id) };
     }
 
+    if (request.method === 'GET' && url.pathname === '/api/v1/users/me/friends') {
+      const id = await storage.getUserIdByDid(await authenticate(request));
+      if (id === null) return { status: 404, value: { error: 'No player registered for this account' } };
+      const page = parsePagination(url.searchParams);
+      if (!page) return invalidPage;
+      const status = url.searchParams.get('status');
+      if (status === null) return { status: 200, value: await storage.listFriends(id, page) };
+      if (status !== 'incoming' && status !== 'outgoing') {
+        return { status: 400, value: { error: 'Expected incoming or outgoing requests' } };
+      }
+      return { status: 200, value: await storage.listRequests(id, status, page) };
+    }
+
+    const [, friendSegment] = friendPath.exec(url.pathname) ?? [];
+    if (friendSegment && (request.method === 'GET' || request.method === 'POST')) {
+      const id = await storage.getUserIdByDid(await authenticate(request));
+      if (id === null) return { status: 404, value: { error: 'No player registered for this account' } };
+      const otherId = parseNonNegativeInteger(friendSegment);
+      if (!otherId || otherId === id) return { status: 400, value: { error: 'Expected another player ID' } };
+      if (!await storage.getUser(otherId)) return { status: 404, value: { error: 'User not found' } };
+      if (request.method === 'GET') {
+        return { status: 200, value: await storage.getFriendStatus(id, otherId) };
+      }
+
+      const body = await readJsonBody(request);
+      const action = body && typeof body === 'object' && 'action' in body ? body.action : null;
+      if (action !== 'request' && action !== 'accept' && action !== 'decline') {
+        return { status: 400, value: { error: 'Expected request, accept or decline' } };
+      }
+      const requestId = body && typeof body === 'object' && 'requestId' in body ? body.requestId : null;
+      if (action !== 'request' && (typeof requestId !== 'string' || !requestId)) {
+        return { status: 400, value: { error: 'Expected a request ID' } };
+      }
+      const status = await storage.updateFriendship(id, otherId,
+        action === 'request' ? { action } : { action, requestId: String(requestId) });
+      if (status === 'limit') return { status: 429, value: { error: 'Too many pending friend requests' } };
+      if (status === null) return { status: 409, value: { error: 'Action conflicts with current friendship status' } };
+      return { status: 200, value: status };
+    }
+
     const player = /^\/api\/v1\/users\/(\d+)$/.exec(url.pathname);
     if (request.method === 'GET' && player) {
       const user = await storage.getUser(Number(player[1]));
@@ -154,7 +198,7 @@ export function createApiHandler(
       if (gameId === null || type === null) {
         return { status: 400, value: { error: 'Invalid game or score type' } };
       }
-      if (await storage.getGame(gameId) === null) {
+      if (!await storage.hasGame(gameId)) {
         return { status: 404, value: { error: 'Game not found' } };
       }
       const page = parsePagination(url.searchParams);
@@ -162,25 +206,39 @@ export function createApiHandler(
       return { status: 200, value: await storage.getUserScores({ userId: playerId, gameId, type, ...page }) };
     }
 
-    const [, gameSegment] = gamePath.exec(url.pathname) ?? [];
+    if (request.method === 'GET' && url.pathname === '/api/v1/games') {
+      const page = parsePagination(url.searchParams);
+      if (!page) return invalidPage;
+      if (page.end - page.start > catalogPageLimit) return oversizedPage;
+      return { status: 200, value: await storage.listGames(page) };
+    }
+
+    const [, gameSegment, reviews] = gamePath.exec(url.pathname) ?? [];
     if (request.method === 'GET' && gameSegment) {
       const gameId = decodePathSegment(gameSegment);
       if (gameId === null) return { status: 400, value: { error: 'Invalid game ID' } };
+      if (reviews) {
+        const page = parsePagination(url.searchParams);
+        if (!page) return invalidPage;
+        if (page.end - page.start > catalogPageLimit) return oversizedPage;
+        if (!await storage.hasGame(gameId)) return { status: 404, value: { error: 'Game not found' } };
+        return { status: 200, value: await storage.listReviews(gameId, page) };
+      }
       const game = await storage.getGame(gameId);
       if (game === null) return { status: 404, value: { error: 'Game not found' } };
       return { status: 200, value: game };
     }
 
-    const [, scoreGameSegment, typeSegment] = scorePath.exec(url.pathname) ?? [];
-    if (scoreGameSegment && typeSegment && (request.method === 'GET' || request.method === 'POST')) {
-      const did = request.method === 'POST' ? await authenticate(request) : undefined;
+    const [, scoreGameSegment, typeSegment, friends] = scorePath.exec(url.pathname) ?? [];
+    if (scoreGameSegment && typeSegment && (request.method === 'GET' || (request.method === 'POST' && !friends))) {
+      const did = request.method === 'POST' || friends ? await authenticate(request) : undefined;
       const gameId = decodePathSegment(scoreGameSegment);
       const type = decodePathSegment(typeSegment);
-      if (gameId === null || type === null || await storage.getGame(gameId) === null) {
+      if (gameId === null || type === null || !await storage.hasGame(gameId)) {
         return { status: 400, value: { error: 'Invalid game or score type' } };
       }
 
-      if (did !== undefined) {
+      if (request.method === 'POST' && did !== undefined) {
         const attempt = parseScoreBody(await readJsonBody(request));
         if (attempt === null) {
           return { status: 400, value: { error: 'Invalid score submission' } };
@@ -205,7 +263,9 @@ export function createApiHandler(
       }
       const page = parsePagination(url.searchParams);
       if (page === null) return invalidPage;
-      const entries = await storage.getLeaderboard({ gameId, type, gameInfo, ...page });
+      const friendsOf = did === undefined ? undefined : await storage.getUserIdByDid(did);
+      if (friendsOf === null) return { status: 404, value: { error: 'No player registered for this account' } };
+      const entries = await storage.getLeaderboard({ gameId, type, gameInfo, ...page }, friendsOf);
       return { status: 200, value: entries };
     }
 
