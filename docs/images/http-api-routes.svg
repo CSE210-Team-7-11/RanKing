@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="390" viewBox="0 0 1000 390" role="img" aria-labelledby="title desc">
+  <title id="title">HTTP API route tree</title>
+  <desc id="desc">Under /api/v1, scores branches by game and score type to friends. Users branches to a player ID with game and score type, or to me with friends. Friends requires a player ID. Games branches by game ID to reviews. Dashed arrows mark optional segments.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#000"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="390" fill="#fff"/>
+  <g fill="none" stroke="#000" stroke-width="2">
+    <path d="M 135 36 H 190 V 348 H 230"/>
+    <path d="M 190 78 H 230 M 190 148 H 230 M 190 282 H 230"/>
+    <path d="M 350 282 H 420" marker-end="url(#arrow)"/>
+    <g stroke-dasharray="7 6" marker-end="url(#arrow)">
+      <path d="M 350 78 H 420"/>
+      <path d="M 535 78 H 610"/>
+      <path d="M 730 78 H 800"/>
+      <path d="M 350 148 H 420"/>
+      <path d="M 382 148 V 214 H 420"/>
+      <path d="M 535 148 H 610"/>
+      <path d="M 730 148 H 800"/>
+      <path d="M 535 214 H 610"/>
+      <path d="M 350 348 H 420"/>
+      <path d="M 535 348 H 610"/>
+    </g>
+  </g>
+  <g fill="#000" font-family="monospace" font-size="22" dominant-baseline="middle">
+    <text x="20" y="36">/api/v1</text>
+    <text x="240" y="78">scores</text>
+    <text x="440" y="78">&lt;gid&gt;</text>
+    <text x="630" y="78">&lt;type&gt;</text>
+    <text x="820" y="78">friends</text>
+    <text x="240" y="148">users</text>
+    <text x="440" y="148">&lt;id&gt;</text>
+    <text x="630" y="148">&lt;gid&gt;</text>
+    <text x="820" y="148">&lt;type&gt;</text>
+    <text x="440" y="214">me</text>
+    <text x="630" y="214">friends</text>
+    <text x="240" y="282">friends</text>
+    <text x="440" y="282">&lt;id&gt;</text>
+    <text x="240" y="348">games</text>
+    <text x="440" y="348">&lt;gid&gt;</text>
+    <text x="630" y="348">reviews</text>
+  </g>
+</svg>

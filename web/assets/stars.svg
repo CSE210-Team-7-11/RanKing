@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 680" fill="#ffde42">
+<path id="s" d="M0-37Q3-3 29 0 3 3 0 37-3 3-29 0-3-3 0-37"/>
+<use href="#s" transform="translate(215 170)rotate(-15)"/><use href="#s" transform="translate(169 194)scale(.4)" fill="white"/><use href="#s" transform="translate(1234 460)rotate(10)"/><use href="#s" transform="translate(1191 498)scale(.4)" fill="white"/><use href="#s" transform="translate(1140 119)scale(.6)" fill="white"/><use href="#s" transform="translate(294 511)scale(.65)" fill="white"/>
+</svg>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game | RanKing</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo-icon.svg">
+    <link rel="preload" href="/fonts/pt-sans-caption.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/bowlby-one-sc.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/protest-strike.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./global.css">
+    <link rel="stylesheet" href="./styles/game.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="index.html"><img src="assets/icons/logo-black.svg" alt="RanKing"></a>
+        <nav class="primary-nav" aria-label="Main navigation">
+            <a href="leaderboard.html" title="Leaderboard"><img src="assets/icons/crown-lavender.svg" alt="Leaderboard"></a>
+            <a href="library.html" title="Library"><img src="assets/icons/library-lavender.svg" alt="Library"></a>
+            <a href="store.html" title="Store"><img src="assets/icons/store-lavender.svg" alt="Store"></a>
+        </nav>
+        <a class="user-profile" data-account-pending href="profile.html" aria-label="Profile" title="Profile"><span class="username">Checking account...</span><img src="./assets/knight.svg" alt=""></a>
+    </header>
+
+    <main>
+        <a class="back-to-store" href="store.html"><span aria-hidden="true">&larr;</span> Back to store</a>
+        <header class="page-header">
+            <div><h1>Game</h1><time id="date"></time></div>
+            <a class="standings" href="leaderboard.html"><img src="./assets/icons/crown-purple.svg" alt="">Leaderboard</a>
+        </header>
+        <details hidden>
+            <summary>How to play</summary>
+            <p></p>
+        </details>
+        <p id="result" role="status"></p>
+        <div class="game-stage">
+            <span id="game-loading" role="status">Loading game...</span>
+            <iframe id="game-frame" title="Game" sandbox="allow-scripts"></iframe>
+        </div>
+    </main>
+    <script type="module" src="./scripts/game.ts"></script>
+    <footer class="site-footer">
+        <a href="https://github.com/CSE210-Team-7-11/RanKing" target="_blank">GitHub</a>
+        <a href="mailto:team711@example.com">Contact Us</a>
+        <p>Team 7/11 2026</p>
+    </footer>
+    <script type="module" src="./scripts/friends.ts"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile | RanKing</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo-icon.svg">
+    <link rel="preload" href="/fonts/pt-sans-caption.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/bowlby-one-sc.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/protest-strike.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./global.css">
+    <link rel="stylesheet" href="./styles/profile.css">
+</head>
+<body>
+    <header class="site-header">
+        <a class="brand" href="index.html"><img src="assets/icons/logo-black.svg" alt="RanKing"></a>
+        <nav class="primary-nav" aria-label="Main navigation">
+            <a href="leaderboard.html" title="Leaderboard"><img src="assets/icons/crown-lavender.svg" alt="Leaderboard"></a>
+            <a href="library.html" title="Library"><img src="assets/icons/library-lavender.svg" alt="Library"></a>
+            <a href="store.html" title="Store"><img src="assets/icons/store-lavender.svg" alt="Store"></a>
+        </nav>
+        <a class="user-profile" data-account-pending href="profile.html" aria-label="Profile" title="Profile" aria-current="page"><span class="username">Checking account...</span><img src="./assets/knight.svg" alt=""></a>
+    </header>
+
+    <main>
+        <header class="page-header">
+            <h1>Profile</h1>
+        </header>
+
+        <section hidden class="profile-summary" aria-labelledby="profile-name">
+            <img class="avatar" src="assets/knight.svg" alt="">
+            <h2 id="profile-name">Guest</h2>
+            <p class="profile-description">Your guest scores are saved in this browser.</p>
+            <p class="guest-actions">
+                <a class="action" href="signup.html">Create account</a>
+                <a href="signup.html?signin">Sign in</a>
+
+            </p>
+            <div class="friend-actions" id="relationship" hidden></div>
+            <p class="account-actions" hidden>
+                <button type="button" id="log-out">Log out</button>
+            </p>
+        </section>
+
+        <section id="friends" hidden aria-label="Friends">
+            <div class="friend-tabs" role="tablist" aria-label="Friends and requests">
+                <button type="button" role="tab" id="accepted" aria-controls="friend-panel" aria-selected="true">Friends</button>
+                <button type="button" role="tab" id="incoming" aria-controls="friend-panel" aria-selected="false" tabindex="-1">Received</button>
+                <button type="button" role="tab" id="outgoing" aria-controls="friend-panel" aria-selected="false" tabindex="-1">Sent</button>
+            </div>
+            <div id="friend-panel" role="tabpanel" aria-labelledby="accepted">
+                <ul></ul>
+                <p role="status"></p>
+                <button class="friend-retry" type="button" hidden>Try again</button>
+                <nav class="friend-pages" aria-label="Friend pages" hidden>
+                    <button type="button">Previous</button>
+                    <span aria-live="polite"></span>
+                    <button type="button">Next</button>
+                </nav>
+            </div>
+        </section>
+
+        <section hidden class="scores" aria-labelledby="scores-heading">
+            <header class="scores-header">
+                <h2 id="scores-heading">Your Scores</h2>
+                <select id="score-filter" name="game" aria-label="Filter by game" disabled></select>
+            </header>
+
+            <table class="score-table">
+                <thead>
+                    <tr>
+                        <th>Game</th>
+                        <th>Game info</th>
+                        <th>Score</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+        <p data-account-status role="status">Loading profile...</p>
+        <p id="profile-status" role="status"></p>
+        <button id="more" hidden>Load more</button>
+    </main>
+    <script type="module" src="./profile.ts"></script>
+    <footer class="site-footer">
+        <a href="https://github.com/CSE210-Team-7-11/RanKing" target="_blank">GitHub</a>
+        <a href="mailto:team711@example.com">Contact Us</a>
+        <p>Team 7/11 2026</p>
+    </footer>
+    <script type="module" src="./scripts/friends.ts"></script>
+</body>
+</html>
