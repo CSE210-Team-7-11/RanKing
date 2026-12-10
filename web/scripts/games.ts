@@ -1,3 +1,4 @@
+import { demoOrder } from '../../src/shared/demo-games.ts';
 import type { Game } from '../../src/shared/games.ts';
 
 export interface CatalogGame extends Game {
@@ -43,7 +44,10 @@ export async function getCatalog(): Promise<CatalogGame[]> {
       throw new Error('Repeated catalog page.');
     }
     games.push(...page);
-    if (page.length < size) return games;
+    if (page.length < size) {
+      const order = (id: string) => { const i = demoOrder.indexOf(id); return i < 0 ? demoOrder.length : i; };
+      return games.sort((a, b) => order(a.id) - order(b.id));
+    }
   }
 }
 

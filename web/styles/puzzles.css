@@ -1,0 +1,74 @@
+.puzzle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 13rem);
+  align-items: center;
+  gap: clamp(1rem, 4vw, 3rem);
+  max-width: 850px;
+  margin: auto;
+  padding: 8px;
+}
+
+.play-area { min-width: 0; }
+
+#board {
+  display: grid;
+  width: min(100%, 85vh);
+  margin-inline: auto;
+  gap: 3px;
+}
+
+.puzzle aside { display: grid; gap: .8rem; }
+
+.meter {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: bold;
+}
+
+#count { font: 2rem var(--font-heading); font-variant-numeric: tabular-nums; }
+#message { min-height: 2.8em; margin: 0; line-height: 1.4; }
+
+.puzzle button {
+  border: 1px solid var(--color-cobblestone-gray);
+  border-radius: .5rem;
+  background: var(--color-light-lavender);
+  min-height: 2.75rem;
+  touch-action: manipulation;
+}
+
+#board button {
+  min-height: 0;
+  aspect-ratio: 1;
+  font-size: clamp(.8rem, 4vw, 1.6rem);
+  font-weight: bold;
+}
+
+#board .ink, #mode[aria-pressed="true"] { background: var(--color-royal-purple); color: white; }
+#board .cross { color: #604871; background: #faf6ff; }
+#board .light { background: var(--color-royal-gold); box-shadow: inset 0 0 0 3px #ffed9c; }
+#board .dark { background: #30243e; color: #b59cc4; }
+#board button:disabled { opacity: 1; }
+#board .clue { align-self: center; text-align: center; white-space: pre-line; font-weight: bold; }
+#board.hex-board { display: block; }
+.hex-board svg { display: block; width: 100%; max-height: 76vh; }
+.hex-board polygon { fill: #e7d8f5; stroke: white; stroke-width: 2; }
+.hex-board path { fill: none; stroke: #675574; stroke-width: 8; stroke-linecap: round; }
+.hex-board [data-powered="true"] polygon { fill: #faebab; }
+.hex-board [data-powered="true"] path { stroke: #661eaa; }
+.hex-board [role="button"] { cursor: pointer; }
+.hex-board [role="button"]:focus-visible polygon { stroke: #661eaa; stroke-width: 4; }
+.hex-board text { pointer-events: none; text-anchor: middle; fill: #271538; font-size: 12px; font-weight: bold; }
+#board .column { display: grid; gap: 4px; background: #eadff4; border-radius: .45rem; padding: 3px; aspect-ratio: auto; }
+#board .column:hover:enabled { outline: 2px solid var(--color-royal-purple); }
+.disc { display: block; aspect-ratio: 1; border-radius: 100%; border: 1px solid #bda8cb; background: white; }
+.disc.gold { background: #f3ce2c; border-color: #936512; }
+.disc.violet { background: #661eaa; border-color: #392048; }
+.disc.winning { outline: 3px solid #271538; outline-offset: -4px; }
+
+@media (width <= 600px) {
+  .puzzle { grid-template-columns: minmax(0, 1fr); }
+  .puzzle aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meter, #message { grid-column: 1 / -1; }
+  #board { max-width: 390px; }
+}

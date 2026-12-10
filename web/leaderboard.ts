@@ -1,3 +1,4 @@
+import { animateRanks } from './scripts/rank-motion.ts';
 import { playerLink } from './scripts/friends.ts';
 import type { LeaderboardResponse } from '../src/shared/scores.ts';
 import { account, request } from './scripts/account.ts';
@@ -16,8 +17,12 @@ const next = nav.querySelectorAll('button')[1]!;
 const size = 10;
 let page = 0;
 let current = 0;
+let rendered = '';
+let previousBoard = '';
+let previousOrder: number[] = [];
 
 function message(text: string) {
+  rendered = '';
   nav.hidden = true;
   body.replaceChildren();
   const cell = body.insertRow().insertCell();
@@ -45,8 +50,10 @@ async function load() {
     const params = new URLSearchParams({ gameInfo: date.value, start: String(start), end: String(start + size + 1) });
     const path = 'scores/' + scoreRoute(game);
     const personal = friends.checked;
+    let owner = 0;
     if (personal) {
       const user = await account;
+      owner = user?.id ?? 0;
       if (id !== current) return;
       if (!user) return message(user === null ? "Sign in to see your friends' scores." : 'Could not verify your account.');
     }
@@ -61,6 +68,25 @@ async function load() {
     const scores: LeaderboardResponse = await response.json();
     if (id !== current) return;
     if (!scores.length) return message(personal ? 'No friend scores yet.' : 'No scores yet for this date.');
+    const key = JSON.stringify([game.id, game.scoreType, date.value, start, personal, owner]);
+    const fingerprint = key + JSON.stringify(scores);
+    if (fingerprint === rendered) {
+      prev.disabled = page === 0;
+      next.disabled = scores.length <= size;
+      return;
+    }
+    let old = previousBoard === key ? previousOrder : [];
+    const snapshot = 'ranking:last-board:' + (personal ? 'friends' : 'global');
+    if (!old.length) {
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(snapshot) ?? 'null');
+        if (cached?.key === key && Array.isArray(cached.order) && cached.order.every(Number.isSafeInteger)) old = cached.order;
+      } catch { /* Storage can be unavailable during private browsing. */ }
+    }
+    rendered = fingerprint;
+    previousBoard = key;
+    previousOrder = scores.slice(0, size).map(score => score.userId);
+    try { sessionStorage.setItem(snapshot, JSON.stringify({ key, order: previousOrder })); } catch { /* The open page still tracks rank changes in memory. */ }
     body.replaceChildren();
     scores.slice(0, size).forEach((score, i) => {
       const row = body.insertRow();
@@ -70,6 +96,7 @@ async function load() {
       row.insertCell().append(playerLink(score.user));
       row.insertCell().textContent = formatScore(game.scoreType, score.value);
     });
+    animateRanks(body, old);
     void account.then(user => {
       if (!user || id !== current) return;
       for (const row of body.rows) {
@@ -106,6 +133,12 @@ window.addEventListener('hashchange', () => {
   friends.checked = location.hash === '#friends';
   resetPage();
 });
+function refreshVisibleBoard() {
+  if (!document.hidden && games.length && !body.hasAttribute('aria-busy')) void load();
+}
+document.addEventListener('visibilitychange', refreshVisibleBoard);
+window.addEventListener('pageshow', event => { if (event.persisted) refreshVisibleBoard(); });
+window.setInterval(refreshVisibleBoard, 10_000);
 prev.onclick = () => { page--; void load(); };
 next.onclick = () => { page++; void load(); };
 message('Loading games...');

@@ -71,7 +71,7 @@ export async function startNetwork(ports = [2582, 2583, 2584]) {
     throw new Error('Provide three valid TCP ports for PLC and the two PDS instances');
   }
   process.env.LOG_ENABLED ??= 'false';
-  const [{ PDS }, plc, { Secp256k1Keypair }] = await Promise.all([
+  const [{ DiskBlobStore, PDS }, plc, { Secp256k1Keypair }] = await Promise.all([
     import('@atproto/pds'), import('@did-plc/server'), import('@atproto/crypto'),
   ]);
   const directory = await mkdtemp(join(tmpdir(), 'ranking-at-'));
@@ -114,13 +114,21 @@ export async function startNetwork(ports = [2582, 2583, 2584]) {
       const folder = join(directory, String(index));
       await mkdir(folder);
       const key = await Secp256k1Keypair.create({ exportable: true });
+      const blobDirectory = join(folder, 'blobs');
+      const diskBlobs = DiskBlobStore.creator(blobDirectory);
+      // The PDS uses DIDs as directory names for repositories and blobs.
+      // Encode the path components so the colons in a DID work on Windows.
+      const blobstore = Object.assign(
+        (did: string) => diskBlobs(encodeURIComponent(did)),
+        { [Symbol.asyncDispose]: () => diskBlobs[Symbol.asyncDispose]() },
+      );
       const pds = await PDS.fromEnv({
         devMode: true,
         hostname: 'localhost',
         port,
         serviceDid: `did:web:localhost%3A${port}`,
         dataDirectory: folder,
-        blobstoreDiskLocation: join(folder, 'blobs'),
+        blobstoreDiskLocation: blobDirectory,
         didPlcUrl: plcUrl,
         plcRotationKeyK256PrivateKeyHex: Buffer.from(await key.export()).toString('hex'),
         jwtSecret: randomBytes(32).toString('hex'),
@@ -129,12 +137,23 @@ export async function startNetwork(ports = [2582, 2583, 2584]) {
         serviceHandleDomains: ['.test'],
         crawlers: [],
         rateLimitsEnabled: false,
+      }, { blobstore });
+      const { actorStore, didCache } = pds.ctx;
+      const getLocation = actorStore.getLocation.bind(actorStore);
+      actorStore.getLocation = did => getLocation(encodeURIComponent(did));
+      services.push({
+        async destroy() {
+          try {
+            await pds.destroy();
+          } finally {
+            try { await didCache.destroy(); } finally { await didCache.db.close(); }
+          }
+        },
       });
       /* The SDK starts listening without a bind address, so override listen()
        * to keep the local PDS on loopback
        */
       pds.app.listen = ((port: number) => listenLocalPds(pds.app, port)) as typeof pds.app.listen;
-      services.push(pds);
       await pds.start();
       const url = `http://localhost:${port}`;
       const handle = index === 0 ? 'alice.test' : 'bob.test';

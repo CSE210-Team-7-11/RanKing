@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minesweeper</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:repeating-radial-gradient(ellipse at 10% 120%,transparent 0 27px,#23352e 28px 29px,transparent 30px 45px),#152721;color:#eee5be;font-family:Georgia,serif;padding:14px}
+main{width:min(100%,570px,max(300px,calc(125vh - 160px)));padding:clamp(12px,3vw,26px);background:#10241d;border:1px solid #ab976a;box-shadow:0 0 0 4px #20362b,0 0 0 5px #776e4b,0 14px 36px #091910}
+footer,.meter{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.meter,footer{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.08em}.meter{padding:9px 0}output{color:#f1cd78}
+#grid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;padding:3px;background:#10271f;border:1px solid #a18c57}
+button{touch-action:manipulation;color:inherit;cursor:pointer}#grid button{border:0;aspect-ratio:1;background:linear-gradient(145deg,#69816b,#385647);box-shadow:inset 1px 1px #a0a486,inset -2px -2px #254236;position:relative;font:bold clamp(13px,5vw,25px)/1 Georgia,serif;padding:0}
+#grid button:after{content:'';position:absolute;inset:41%;border:1px solid #aeb69a66;transform:rotate(45deg)}
+#grid button.open{background:#ded7b5;color:#235338;box-shadow:none;animation:uncover .17s ease-out backwards;animation-delay:var(--delay,0s)}#grid button.open:after,#grid button.flag:after{display:none}#grid button[data-n="2"]{color:#28638a}#grid button[data-n="3"],#grid button.mine{color:#993c2f}#grid button.flag{color:#ffe2a0}#grid button:focus-visible,button:focus-visible{outline:2px solid #fff;z-index:2}
+@keyframes uncover{from{opacity:.25;transform:scale(.76)}}@media(prefers-reduced-motion:reduce){#grid button.open{animation:none}}footer{margin-top:12px;flex-wrap:wrap}footer button{font:inherit;background:transparent;border:1px solid #8b835b;padding:5px 9px}footer button[aria-pressed=true]{background:#dac58d;color:#142a20}#status{margin:0}
+</style><main><div class="meter"><span>MINES <output id="left"></output></span><span>TIME <output id="timer">0:00</output></span></div><div id="grid" role="group" aria-label="Minefield"></div><footer><button id="mode" aria-pressed="false">Place flags</button><p id="status" role="status">Choose a square</p><button id="reset">New field</button></footer></main>
+<script>
+const W=10,H=8,M=12,N=W*H, grid=document.querySelector('#grid'), statusLine=document.querySelector('#status'), mode=document.querySelector('#mode');
+let mines,open,flags,cells,started,ended,flagMode;
+function around(i){const a=[];for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const xx=i%W+x,yy=Math.floor(i/W)+y;if((x||y)&&xx>=0&&xx<W&&yy>=0&&yy<H)a.push(yy*W+xx)}return a}
+function counter(){document.querySelector('#left').value=String(M-flags.size).padStart(2,'0')}
+function elapsed(){return Math.floor((Date.now()-started)/1000)}
+function tick(){if(started&&!ended){const s=elapsed();document.querySelector('#timer').value=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}}
+setInterval(tick,250);
+function start(i){const safe=new Set([i,...around(i)]), pool=Array.from({length:N},(_,n)=>n).filter(n=>!safe.has(n));for(let m=0;m<M;m++)mines.add(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);started=Date.now();statusLine.textContent='Survey in progress'}
+function flag(i){if(ended||open.has(i))return;if(flags.has(i))flags.delete(i);else if(flags.size<M)flags.add(i);const on=flags.has(i);cells[i].classList.toggle('flag',on);cells[i].textContent=on?'⚑':'';cells[i].setAttribute('aria-label',label(i)+(on?', flagged':', covered'));counter()}
+function label(i){return 'Row '+(Math.floor(i/W)+1)+', column '+(i%W+1)}
+function reveal(i){if(ended||flags.has(i)||open.has(i))return;if(!started)start(i);if(mines.has(i)){ended=true;for(const m of mines){cells[m].className='open mine';cells[m].textContent='✹';cells[m].setAttribute('aria-label',label(m)+', mine')}statusLine.textContent='Mine hit';return}
+const queue=[[i,0]];for(const [n,d] of queue){if(open.has(n)||flags.has(n))continue;open.add(n);const adj=around(n), v=adj.filter(k=>mines.has(k)).length, cell=cells[n];cell.style.setProperty('--delay',Math.min(d*.035,.32)+'s');cell.className='open';cell.dataset.n=v;cell.textContent=v||'';cell.setAttribute('aria-label',label(n)+', '+v+' adjacent mines');if(!v)for(const k of adj)if(!open.has(k))queue.push([k,d+1])}
+if(open.size===N-M){tick();ended=true;statusLine.textContent='Field cleared';if(parent!==window)parent.postMessage({type:'game-score',value:elapsed(),gameInfo:new Date(started).toISOString().slice(0,10)},'*')}}
+function reset(){mines=new Set();open=new Set();flags=new Set();started=0;ended=false;flagMode=false;mode.setAttribute('aria-pressed','false');document.querySelector('#timer').value='0:00';statusLine.textContent='Choose a square';grid.replaceChildren();cells=Array.from({length:N},(_,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',label(i)+', covered');b.onclick=()=>flagMode?flag(i):reveal(i);b.oncontextmenu=e=>{e.preventDefault();flag(i)};grid.append(b);return b});counter()}
+mode.onclick=()=>{flagMode=!flagMode;mode.setAttribute('aria-pressed',String(flagMode))};document.querySelector('#reset').onclick=reset;reset();
+</script></html>

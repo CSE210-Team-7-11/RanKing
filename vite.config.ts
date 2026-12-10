@@ -9,25 +9,26 @@ export default defineConfig(({ mode }) => {
   return {
     root: 'web',
     plugins: [{
-      name: 'sandboxed-sudoku',
+      name: 'sandboxed-games',
       // The sandbox has an opaque origin. Bundle the puzzle in its document
       // so the dev server can keep its cross-origin restrictions.
       async transformIndexHtml(html, context) {
-        if (context.path !== '/sudoku.html') return html;
+        const game = context.path === '/sudoku.html' ? 'sudoku' : context.path === '/puzzles.html' ? 'puzzles' : undefined;
+        if (!game) return html;
         const result = await build({
           configFile: false,
           logLevel: 'silent',
           build: {
             write: false,
-            lib: { entry: resolve('web/sudoku.ts'), formats: ['iife'], name: 'Sudoku' },
+            lib: { entry: resolve('web', game + '.ts'), formats: ['iife'], name: 'Game' },
           },
         });
         const bundle = Array.isArray(result) ? result[0] : result;
-        if (!bundle || !('output' in bundle)) throw new Error('Missing Sudoku bundle');
+        if (!bundle || !('output' in bundle)) throw new Error('Missing sandboxed game bundle');
         const code = bundle.output[0].code;
         return html.replace(/<script[^>]+src="\/@vite\/client"><\/script>/, '')
           .replaceAll('rel="stylesheet" crossorigin', 'rel="stylesheet"')
-          .replace('<!-- sudoku-entry -->', () => `<script>${code}</script>`);
+          .replace('<!-- ' + game + '-entry -->', () => `<script>${code}</script>`);
       },
     }],
     server: {
@@ -45,6 +46,7 @@ export default defineConfig(({ mode }) => {
           signup: resolve(process.cwd(), 'web/signup.html'),
           game: resolve(process.cwd(), 'web/game.html'),
           sudoku: resolve(process.cwd(), 'web/sudoku.html'),
+          puzzles: resolve(process.cwd(), 'web/puzzles.html'),
           library: resolve(process.cwd(), 'web/library.html'),
           store: resolve(process.cwd(), 'web/store.html'),
           leaderboard: resolve(process.cwd(), 'web/leaderboard.html'),
